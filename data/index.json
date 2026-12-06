@@ -1,1 +1,12 @@
-{}
+{
+ "Farsta + Hökarängen": "farsta-hokarangen.json",
+ "Farsta": "farsta.json",
+ "Hökarängen": "hokarangen.json",
+ "Gubbängen": "gubbangen.json",
+ "Sköndal": "skondal.json",
+ "Högdalen": "hogdalen.json",
+ "Bandhagen": "bandhagen.json",
+ "Skarpnäck": "skarpnack.json",
+ "Enskede": "enskede.json",
+ "Årsta": "arsta.json"
+}
