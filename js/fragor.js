@@ -122,7 +122,7 @@ function visaSammanfattning(){
   sparaFramsteg();
 }
 $("avsluta").addEventListener("click", visaSammanfattning);
-$("tillbaka").addEventListener("click", () => aterstall());
+$("tillbaka").addEventListener("click", () => tillbakaTillVag());
 
 /* Tillbaka till startmenyn. Scenen rivs så att nästa område byggs rent. */
 $("byt").addEventListener("click", () => {
@@ -133,7 +133,7 @@ $("byt").addEventListener("click", () => {
   pagar = false;
   scen = null; renderare = null; bil = null;
   vagsegment = []; rutnat = new Map(); husrutnat = new Map();
-  korsningar = []; skyltlista = []; signaler = [];
+  korsningar = []; skyltlista = []; signaler = []; startSegment = null;
   trafik = []; grafNoder = new Map(); grafLista = [];
   fragepunkter = []; aktivFraga = null;
   $("hud").hidden = true;

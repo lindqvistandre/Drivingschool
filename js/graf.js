@@ -118,8 +118,9 @@ function flyttaTrafik(dt){
     const kurs = Math.atan2(dx, dz);
     // Håll till höger i färdriktningen, som man ska
     const sido = (b.seg.halvbredd * 0.5);
-    b.x = b.fran.x + dx*b.t + Math.cos(kurs)*sido;
-    b.z = b.fran.z + dz*b.t - Math.sin(kurs)*sido;
+    const hr = hogerOm(Math.sin(kurs), Math.cos(kurs));
+    b.x = b.fran.x + dx*b.t + hr.x*sido;
+    b.z = b.fran.z + dz*b.t + hr.z*sido;
     b.kurs = kurs;
     b.mesh.position.set(b.x, 0, b.z);
     b.mesh.rotation.y = kurs;

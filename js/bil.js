@@ -40,9 +40,14 @@ function byggKompass(){
   }
   b.innerHTML = h;
 }
+/* Kurs 0 pekar mot +z, alltså söderut. Bäring räknas från norr medurs. */
+function kompassgrader(kurs){
+  return ((180 - kurs*180/Math.PI) % 360 + 360) % 360;
+}
+
 function ritaKompass(){
   const bredd = $("kompassband").clientWidth;
-  const grader = (korning.kurs * 180/Math.PI + 360) % 360;
+  const grader = kompassgrader(korning.kurs);
   $("kband").style.transform = `translateX(${bredd/2 - grader*3}px)`;
 }
 
@@ -105,13 +110,62 @@ function pedal(id, namn){
 pedal("p-gas","gas"); pedal("p-broms","broms");
 pedal("p-vanster","vanster"); pedal("p-hoger","hoger");
 
-function aterstall(){
-  korning.fart = 0;
-  const s = vagsegment[0];
-  if(s){
-    korning.x = (s.ax + s.bx)/2;
-    korning.z = (s.az + s.bz)/2;
-    korning.kurs = Math.atan2(s.bx - s.ax, s.bz - s.az);
+/* Startplats: ett långt, rakt segment på en namngiven gata nära mitten,
+   inte en rondell, i höger körfält och i tillåten färdriktning. Tidigare
+   startade bilen på vägsegment nummer ett, som kunde vara vad som helst —
+   en parkeringsgata, mitt i en korsning eller mitt på vägen. */
+function valjStart(){
+  let bast = null, bastPoang = -Infinity;
+  for(const s of vagsegment){
+    const len = Math.hypot(s.bx - s.ax, s.bz - s.az);
+    if(len < 25 || s.rondell || s.typ === "service" || s.typ === "pedestrian") continue;
+    const mitt = Math.hypot((s.ax+s.bx)/2, (s.az+s.bz)/2);
+    let p = Math.min(len, 120) - mitt * 0.15;
+    if(s.namn) p += 40;
+    if(s.typ === "residential" || s.typ === "tertiary") p += 25;
+    if(p > bastPoang){ bastPoang = p; bast = s; }
   }
+  return bast || vagsegment[0];
 }
 
+function startlage(s){
+  const dx = s.bx - s.ax, dz = s.bz - s.az, len = Math.hypot(dx, dz) || 1;
+  const ux = dx/len, uz = dz/len;
+  const r = hogerOm(ux, uz);
+  // Enkelriktat: mitt i vägen. Dubbelriktat: mitt i höger körfält.
+  const sido = s.enkel ? 0 : s.halvbredd / 2;
+  return { x:(s.ax+s.bx)/2 + r.x*sido, z:(s.az+s.bz)/2 + r.z*sido,
+           kurs:Math.atan2(ux, uz) };
+}
+
+let startSegment = null;
+function aterstall(){
+  korning.fart = 0; korning.ratt = 0;
+  if(!startSegment) startSegment = valjStart();
+  if(!startSegment) return;
+  const l = startlage(startSegment);
+  korning.x = l.x; korning.z = l.z; korning.kurs = l.kurs;
+}
+
+
+/* Tillbaka till närmaste väg, i höger körfält, åt det håll som ligger
+   närmast bilens nuvarande riktning. Faller tillbaka på startplatsen. */
+function tillbakaTillVag(){
+  const n = narmasteVag(korning.x, korning.z);
+  if(!n.seg || n.avstand > 90){ aterstall(); return; }
+  const s = n.seg;
+  const l = startlage(s);
+  const dx = s.bx - s.ax, dz = s.bz - s.az;
+  const framat = Math.sin(korning.kurs)*dx + Math.cos(korning.kurs)*dz;
+  // Närmaste punkt på segmentet
+  const len2 = dx*dx + dz*dz || 1;
+  const t = Math.max(0, Math.min(1, ((korning.x-s.ax)*dx + (korning.z-s.az)*dz) / len2));
+  const px = s.ax + dx*t, pz = s.az + dz*t;
+  const omvand = framat < 0 && !s.enkel;
+  const ux = (omvand ? -dx : dx) / Math.sqrt(len2), uz = (omvand ? -dz : dz) / Math.sqrt(len2);
+  const r = hogerOm(ux, uz), sido = s.enkel ? 0 : s.halvbredd / 2;
+  korning.x = px + r.x*sido; korning.z = pz + r.z*sido;
+  korning.kurs = Math.atan2(ux, uz);
+  korning.fart = 0; korning.ratt = 0;
+  void l;
+}

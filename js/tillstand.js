@@ -17,10 +17,12 @@ const OMRADEN = [
   { namn:"Årsta",       lat:59.2985, lng:18.0455, halv:1000 }
 ];
 
-/* Vägtyper: bredd i meter och om de är körbara */
+/* Vägtyper: bredd i meter och standardhastighet när maxspeed saknas.
+   Inom tättbebyggt område är grundregeln 50 km/h (3 kap. 17 §), så
+   bara vägar som normalt ligger utanför har högre standard. */
 const VAGTYP = {
   motorway:{b:14,f:110}, trunk:{b:13,f:90}, primary:{b:11,f:70},
-  secondary:{b:9.5,f:60}, tertiary:{b:8,f:50}, unclassified:{b:6.5,f:50},
+  secondary:{b:9.5,f:50}, tertiary:{b:8,f:50}, unclassified:{b:6.5,f:50},
   residential:{b:6.5,f:30}, living_street:{b:5,f:7}, service:{b:4,f:30},
   pedestrian:{b:5,f:7},
   motorway_link:{b:7,f:70}, trunk_link:{b:7,f:60}, primary_link:{b:6.5,f:50},
@@ -57,7 +59,7 @@ const TRAFIK_NAR_PA = 22;
 
 /* Bedömning */
 let anmarkningar = [], senasteAnmarkning = {}, anmTimer = null;
-let tidFortkorning = 0, tidFelSida = 0, forraSegStor = null;
+let tidFortkorning = 0, tidFelSida = 0, tidMotEnkel = 0, forraSegStor = null;
 let husrutnat = new Map(), signaler = [];
 let korstrackaM = 0;
 

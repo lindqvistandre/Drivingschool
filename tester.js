@@ -29,7 +29,7 @@ const nara = (v, f, tol, text) =>
 require("./miljo.js").stall(global, APP.katalog);
 
 /* ── Ladda den riktiga koden och plocka ut funktionerna ────── */
-const EXPORT = ["forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
+const EXPORT = ["kompassgrader","startlage","valjStart","hogerOm","arEnkelriktad","tillbakaTillVag","datafilnamn","bedomStopplikt","forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
   "band","platta","byggGraf","nodnyckel","sidolage","kollision","placeraFragor",
   "ovningsomrade","tolkaFart","registreraIRutnat","registreraHus",
   "trafikSkaBromsa","fraga","bbox","tillMeter"];
@@ -139,20 +139,71 @@ ok(/MeshLambertMaterial\(\{\s*\n?\s*color:farg,\s*side:THREE\.DoubleSide/.test(j
    "lagg() använder DoubleSide — annars är hela vägnätet osynligt");
 
 /* ═══ 3. Vilken sida av vägen ═══ */
-grupp("Höger sida av vägen, åt båda färdriktningarna");
+grupp("Höger sida av vägen — förankrat i verklig geografi");
+/* De tidigare proven använde påhittade koordinater och provade bara att
+   koden var konsekvent med sig själv. Den var det — men omvänd mot
+   verkligheten. De här proven bygger vägar av riktiga lat/lng via
+   tillMeter, så att "öster" verkligen betyder öster. */
 const G = d => d*Math.PI/180;
-function sida(x, z, kursGrader, seg){
-  K._satt("korning", { x, z, kurs:G(kursGrader), fart:10, ratt:0 });
+K._satt("origo", { lat:59.2440, lng:18.0930 });
+const P = (lat, lng) => K.tillMeter(lat, lng);
+function sidaAv(punkt, kursFran, kursTill, seg){
+  const kurs = Math.atan2(kursTill.x - kursFran.x, kursTill.z - kursFran.z);
+  K._satt("korning", { x:punkt.x, z:punkt.z, kurs, fart:10, ratt:0 });
   return K.sidolage(seg);
 }
-const nord = { ax:0, az:0, bx:0, bz:100 };
-ok(sida( 2,50,  0, nord) > 0, "kör norrut, står åt +X = höger");
-ok(sida(-2,50,  0, nord) < 0, "kör norrut, står åt −X = vänster");
-ok(sida( 2,50,180, nord) < 0, "kör söderut, står åt +X = vänster");
-ok(sida(-2,50,180, nord) > 0, "kör söderut, står åt −X = höger");
-const ost = { ax:0, az:0, bx:100, bz:0 };
-ok(sida(50,-2, 90, ost) > 0, "kör österut, står åt −Z = höger");
-ok(sida(50, 2, 90, ost) < 0, "kör österut, står åt +Z = vänster");
+const syd = P(59.2430, 18.0930), nordP = P(59.2450, 18.0930);
+const vagNS = { ax:syd.x, az:syd.z, bx:nordP.x, bz:nordP.z };
+const ostSidan = P(59.2440, 18.09305), vastSidan = P(59.2440, 18.09295);
+ok(sidaAv(ostSidan, syd, nordP, vagNS) > 0, "kör norrut — östra sidan är höger");
+ok(sidaAv(vastSidan, syd, nordP, vagNS) < 0, "kör norrut — västra sidan är vänster");
+ok(sidaAv(vastSidan, nordP, syd, vagNS) > 0, "kör söderut — västra sidan är höger");
+ok(sidaAv(ostSidan, nordP, syd, vagNS) < 0, "kör söderut — östra sidan är vänster");
+const vast = P(59.2440, 18.0920), ost = P(59.2440, 18.0940);
+const vagVO = { ax:vast.x, az:vast.z, bx:ost.x, bz:ost.z };
+const sydSidan = P(59.24397, 18.0930), nordSidan = P(59.24403, 18.0930);
+ok(sidaAv(sydSidan, vast, ost, vagVO) > 0, "kör österut — södra sidan är höger");
+ok(sidaAv(nordSidan, vast, ost, vagVO) < 0, "kör österut — norra sidan är vänster");
+
+grupp("Kompassen visar rätt väderstreck");
+const kursMot = (fran, till) => Math.atan2(till.x - fran.x, till.z - fran.z);
+nara(K.kompassgrader(kursMot(syd, nordP)), 0, 0.5, "kör mot norr ger 0°");
+nara(K.kompassgrader(kursMot(vast, ost)), 90, 0.5, "kör mot öster ger 90°");
+nara(K.kompassgrader(kursMot(nordP, syd)), 180, 0.5, "kör mot söder ger 180°");
+nara(K.kompassgrader(kursMot(ost, vast)), 270, 0.5, "kör mot väster ger 270°");
+
+grupp("Startläget ligger i höger körfält");
+const startSeg = { ax:syd.x, az:syd.z, bx:nordP.x, bz:nordP.z, halvbredd:3.25, enkel:false };
+const sl = K.startlage(startSeg);
+K._satt("korning", { x:sl.x, z:sl.z, kurs:sl.kurs, fart:0, ratt:0 });
+ok(K.sidolage(startSeg) > 1, "bilen startar på höger sida av mittlinjen", K.sidolage(startSeg).toFixed(2));
+nara(K.kompassgrader(sl.kurs), 0, 0.5, "och pekar längs vägen i färdriktningen");
+const enkelSeg = Object.assign({}, startSeg, { enkel:true });
+const se = K.startlage(enkelSeg);
+nara(Math.hypot(se.x - (syd.x+nordP.x)/2, se.z - (syd.z+nordP.z)/2), 0, 0.01,
+     "på enkelriktad gata startar bilen mitt i vägen");
+
+grupp("Styrning och blinkers åt samma håll");
+/* Vänstertangenten ökar kursen. Kör norrut och öka kursen lite: bilen
+   ska då röra sig mot väster, alltså vänster. */
+const kN = kursMot(syd, nordP);
+const efter = kN + 0.3;
+ok(Math.sin(efter) < Math.sin(kN) - 0.1 || K.kompassgrader(efter) > 300,
+   "ökad kurs från norr pekar mot nordväst = vänstersväng",
+   K.kompassgrader(efter).toFixed(0) + "°");
+ok(/- Math\.PI > 0;/.test(js), "teckenbedömningen räknar ökad kurs som vänstersväng");
+
+grupp("Enkelriktat och hastighetskoder");
+ok(K.arEnkelriktad({ oneway:"yes" }) === true, "oneway=yes är enkelriktat");
+ok(K.arEnkelriktad({ oneway:"-1" }) === true, "oneway=-1 är enkelriktat");
+ok(K.arEnkelriktad({ junction:"roundabout" }) === true, "rondell är enkelriktad utan tagg");
+ok(K.arEnkelriktad({ junction:"roundabout", oneway:"no" }) === false, "oneway=no vinner");
+ok(K.arEnkelriktad({ highway:"residential" }) === false, "vanlig gata är dubbelriktad");
+ok(K.tolkaFart({ maxspeed:"SE:urban" }, 30) === 50, "SE:urban = 50");
+ok(K.tolkaFart({ maxspeed:"SE:rural" }, 30) === 70, "SE:rural = 70");
+ok(K.tolkaFart({ maxspeed:"40" }, 30) === 40, "siffra tolkas");
+ok(K.tolkaFart({}, 30) === 30, "saknas maxspeed gäller vägtypens standard");
+ok(K.VAGTYP.secondary.f === 50, "secondary har 50 som standard inom tätort");
 
 /* ═══ 4. Vägnätet som graf ═══ */
 grupp("Grafen");

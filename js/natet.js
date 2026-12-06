@@ -39,7 +39,33 @@ function sparaCache(o, element){
   catch(e){ return false; }        // för stort för webbläsarens lagring
 }
 
+/* Samma filnamn som verktyg/hamta_kartdata.py skapar */
+function datafilnamn(namn){
+  return namn.toLowerCase()
+    .replace(/å/g,"a").replace(/ä/g,"a").replace(/ö/g,"o")
+    .replace(/ /g,"-").replace(/\+/g,"").replace(/-+/g,"-")
+    .replace(/[^-a-z\d]/g,"") + ".json";
+}
+
+/* Förhämtad kartdata i repot. Snabbast och belastar inga externa servrar.
+   Saknas filen faller vi tillbaka på cache och sedan Overpass. */
+async function hamtaForhamtad(o){
+  try{
+    const svar = await medTidsgrans("data/" + datafilnamn(o.namn), {}, 30000);
+    if(!svar.ok) return null;
+    const d = await svar.json();
+    if(!d.elements || !d.elements.length) return null;
+    logg(`Kartdata från ${d.hamtad || "repot"} · ${d.elements.length} element`);
+    return d.elements;
+  }catch(e){ return null; }
+}
+
 async function hamtaOSM(o){
+  framdrift(0.1);
+  logg("Läser kartdata…");
+  const forhamtad = await hamtaForhamtad(o);
+  if(forhamtad) return forhamtad;
+
   const cache = lasCache(o);
   if(cache){
     logg(`Använder sparad värld (${Math.round(cache.dagar)} dagar gammal, ${cache.element.length} element)`);

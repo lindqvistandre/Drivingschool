@@ -14,7 +14,13 @@ const REGLER = {
   krockBil:     { text:"Du körde in i en annan bil", regel:"" },
   rottLjus:     { text:"Du körde mot rött", regel:"Vägmärkesförordningen 3 kap." },
   tecken:       { text:"Du svängde utan att blinka",
-                  regel:"Trafikförordningen 3 kap. 65 §" }
+                  regel:"Trafikförordningen 3 kap. 65 §" },
+  motEnkel:     { text:"Du körde mot färdriktningen på en enkelriktad gata",
+                  regel:"Trafikförordningen 2 kap. 2 § (anvisning genom vägmärke)" },
+  rondell:      { text:"Fel håll i cirkulationsplatsen — kör motsols",
+                  regel:"Trafikförordningen 3 kap. 13 §" },
+  stopplikt:    { text:"Du stannade inte helt vid stopplikt",
+                  regel:"Trafikförordningen 3 kap. 19 §" }
 };
 
 function anmark(typ){
@@ -30,13 +36,20 @@ function anmark(typ){
   $("anmrakning").textContent = anmarkningar.length;
 }
 
+/* Koordinatsystemet: x pekar österut, z söderut (tillMeter vänder
+   latituden). Sett ovanifrån med norr uppåt är "höger om riktningen d"
+   därför (−d.z, d.x). Tidigare stod tecknet omvänt, så den som körde på
+   höger sida fick anmärkningen "fel sida". Proven bygger nu på verklig
+   geografi via tillMeter i stället för på påhittade koordinater. */
+function hogerOm(ux, uz){ return { x:-uz, z:ux }; }
+
 /* Signerat sidoläge: positivt = höger om mittlinjen sett i färdriktningen */
 function sidolage(seg){
   const dx = seg.bx - seg.ax, dz = seg.bz - seg.az;
   const len = Math.hypot(dx, dz) || 1;
   const ux = dx/len, uz = dz/len;
-  const vx = korning.x - seg.ax, vz = korning.z - seg.az;
-  const sida = vx*uz - vz*ux;                       // kryssprodukt i planet
+  const r = hogerOm(ux, uz);
+  const sida = (korning.x - seg.ax)*r.x + (korning.z - seg.az)*r.z;
   const medstroms = (Math.sin(korning.kurs)*ux + Math.cos(korning.kurs)*uz) > 0;
   return medstroms ? sida : -sida;
 }
@@ -95,6 +108,26 @@ function uppdateraSignaler(dt){
   }
 }
 
+/* Stopplikt: när du närmar dig ett stoppmärke framför dig noteras den
+   lägsta farten. Har du passerat märket utan att komma under 2 km/h
+   blev det inget stopp. */
+let stoppSpar = new Map();     // skylt -> lägsta fart på väg förbi
+function bedomStopplikt(kmh){
+  for(const s of skyltlista){
+    if(s.typ !== "stop") continue;
+    const dx = s.x - korning.x, dz = s.z - korning.z;
+    const d = Math.hypot(dx, dz);
+    const framfor = (Math.sin(korning.kurs)*dx + Math.cos(korning.kurs)*dz) / (d || 1);
+    if(d < 22 && framfor > 0.3){
+      stoppSpar.set(s, Math.min(stoppSpar.has(s) ? stoppSpar.get(s) : 999, kmh));
+    } else if(stoppSpar.has(s) && (d >= 22 || framfor < -0.2)){
+      const lagst = stoppSpar.get(s);
+      stoppSpar.delete(s);
+      if(d < 30 && lagst > 2) anmark("stopplikt");
+    }
+  }
+}
+
 function bedom(dt, nara){
   if(!nara || !nara.seg) return;
   const kmh = Math.abs(korning.fart) * 3.6;
@@ -104,8 +137,16 @@ function bedom(dt, nara){
   if(kmh > seg.grans + 6) tidFortkorning += dt; else tidFortkorning = 0;
   if(tidFortkorning > 1.8){ anmark("fortkorning"); tidFortkorning = 0; }
 
-  // Fel sida — gäller bara tvåfiliga vägar och när man faktiskt rör sig
-  if(kmh > 12 && !utanforVag && seg.halvbredd >= 2.6){
+  // Mot färdriktningen på enkelriktad gata eller i rondell
+  if(seg.enkel && kmh > 4 && !utanforVag){
+    const dx = seg.bx - seg.ax, dz = seg.bz - seg.az, l = Math.hypot(dx, dz) || 1;
+    const lika = (Math.sin(korning.kurs)*dx + Math.cos(korning.kurs)*dz) / l;
+    if(lika < -0.35) tidMotEnkel += dt; else tidMotEnkel = 0;
+    if(tidMotEnkel > 1.0){ anmark(seg.rondell ? "rondell" : "motEnkel"); tidMotEnkel = 0; }
+  } else tidMotEnkel = 0;
+
+  // Fel sida — bara på dubbelriktade gator, och när man faktiskt rör sig
+  if(kmh > 12 && !utanforVag && !seg.enkel && seg.halvbredd >= 2.6){
     if(sidolage(seg) < -0.9) tidFelSida += dt; else tidFelSida = 0;
     if(tidFelSida > 1.5){ anmark("felSida"); tidFelSida = 0; }
   } else tidFelSida = 0;
@@ -133,6 +174,8 @@ function bedom(dt, nara){
 
   if(utanforVag && kmh > 10) anmark("utanfor");
 
+  bedomStopplikt(kmh);
+
   // A4: svängde du utan att blinka? Mät hur mycket kursen ändrats
   // den senaste sekunden och jämför med vad blinkersen sa.
   kurshistorik.push({ k:korning.kurs, t:performance.now() });
@@ -142,8 +185,9 @@ function bedom(dt, nara){
     const d = riktningsskillnad(kurshistorik[0].k*180/Math.PI,
                                 korning.kurs*180/Math.PI);
     if(d > 55){
+      // Ökande kurs = sväng åt vänster (vänstertangenten ökar kursen)
       const svangdeVanster =
-        ((korning.kurs - kurshistorik[0].k + Math.PI*3) % (Math.PI*2)) - Math.PI < 0;
+        ((korning.kurs - kurshistorik[0].k + Math.PI*3) % (Math.PI*2)) - Math.PI > 0;
       const ratt = svangdeVanster ? -1 : 1;
       if(blinkers !== ratt && !blinkersVidSvang) anmark("tecken");
       kurshistorik.length = 0;

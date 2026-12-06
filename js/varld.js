@@ -144,11 +144,21 @@ function byggVagar(vagar){
 
   vagar.forEach(v => {
     const typ = VAGTYP[v.tags.highway];
-    const hb = typ.b / 2;
+    const enkel = arEnkelriktad(v.tags);
+    // oneway=-1 betyder att trafiken går mot ritriktningen: vänd geometrin
+    // så att segmentets riktning alltid är den tillåtna färdriktningen.
+    const geo = v.tags.oneway === "-1" ? v.geometry.slice().reverse() : v.geometry;
+    const korfalt = parseInt(v.tags.lanes, 10);
+    // Enkelriktade gator är smalare; flerfiliga bredare
+    let bredd = typ.b;
+    if(enkel && !korfalt) bredd = Math.max(4, typ.b * 0.62);
+    if(korfalt >= 2) bredd = Math.max(bredd, korfalt * 3.3);
+    const hb = bredd / 2;
     const grans = tolkaFart(v.tags, typ.f);
     const namn = v.tags.name || "";
-    const p = v.geometry.map(q => tillMeter(q.lat, q.lon));
+    const p = geo.map(q => tillMeter(q.lat, q.lon));
     const stor = typ.b >= 8;
+    const rondell = v.tags.junction === "roundabout" || v.tags.junction === "circular";
 
     // Trottoar först, så asfalten lägger sig ovanpå kanten
     if(typ.b >= 5){
@@ -174,8 +184,9 @@ function byggVagar(vagar){
         band(kant, {x:a.x-ex, z:a.z-ez}, {x:b.x-ex, z:b.z-ez}, 0.07, 0.015);
       }
 
-      // Streckad mittlinje på större vägar: 3 m streck, 3 m lucka
-      if(stor && !iKorsning){
+      // Streckad mittlinje på större dubbelriktade vägar: 3 m streck, 3 m lucka.
+      // Enkelriktade gator och rondeller har ingen mittlinje.
+      if(stor && !enkel && !iKorsning){
         const steg = 6, antal = Math.floor(len/steg);
         for(let k = 0; k < antal; k++){
           const t1 = k*steg/len, t2 = (k*steg+3)/len;
@@ -186,7 +197,8 @@ function byggVagar(vagar){
       }
 
       const seg = { ax:a.x, az:a.z, bx:b.x, bz:b.z, halvbredd:hb, grans, namn,
-                    typ:v.tags.highway, stor };
+                    typ:v.tags.highway, stor, enkel, rondell,
+                    huvudled: v.tags.priority_road === "designated" };
       vagsegment.push(seg);
       registreraIRutnat(seg);
     }
@@ -217,7 +229,23 @@ function lagg(pos, farg, y){
   scen.add(mesh);
 }
 
+/* Enkelriktat i OSM: oneway=yes/1/-1, och rondeller är enkelriktade
+   även utan taggen. oneway=no och reversible räknas som dubbelriktat. */
+function arEnkelriktad(tags){
+  if(tags.oneway === "yes" || tags.oneway === "1" || tags.oneway === "-1" ||
+     tags.oneway === "true") return true;
+  if(tags.oneway === "no") return false;
+  return tags.junction === "roundabout" || tags.junction === "circular" ||
+         tags.highway === "motorway";
+}
+
+/* Svenska OSM-värden som inte är siffror */
+const FARTKODER = { "se:urban":50, "se:rural":70, "se:motorway":110,
+  "se:living_street":7, "walk":7, "se:walk":7 };
+
 function tolkaFart(tags, standard){
+  const kod = String(tags.maxspeed || "").toLowerCase().trim();
+  if(FARTKODER[kod]) return FARTKODER[kod];
   if(!tags.maxspeed) return standard;
   const n = parseInt(String(tags.maxspeed).replace(/[^0-9]/g, ""), 10);
   return (n >= 5 && n <= 130) ? n : standard;
