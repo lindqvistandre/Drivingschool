@@ -1,0 +1,46 @@
+name: Hämta kartdata
+
+# Hämtar vägdata från OpenStreetMap för alla områden och sparar den i data/.
+# Startas för hand under Actions → Hämta kartdata → Run workflow, när
+# områdeslistan ändras, och en gång i månaden så att kartan hålls aktuell.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "js/tillstand.js"
+      - "verktyg/hamta_kartdata.py"
+      - ".github/workflows/kartdata.yml"
+  schedule:
+    - cron: "17 3 1 * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kartdata
+  cancel-in-progress: false
+
+jobs:
+  hamta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Hämta från Overpass
+        run: python3 verktyg/hamta_kartdata.py
+      - name: Spara i repot
+        run: |
+          git config user.name "kartdata-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Ingen ändring i kartdatan."
+          else
+            git commit -m "Uppdatera kartdata från OpenStreetMap"
+            git pull --rebase origin main
+            git push
+          fi

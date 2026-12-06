@@ -5,6 +5,7 @@
    OMRÅDEN — mittpunkter i Söderort. halv = halva sidan i meter.
    ═══════════════════════════════════════════════════════════ */
 const OMRADEN = [
+  { namn:"Farsta + Hökarängen", lat:59.2500, lng:18.0875, halv:1500 },
   { namn:"Farsta",      lat:59.2440, lng:18.0930, halv:1100 },
   { namn:"Hökarängen",  lat:59.2565, lng:18.0820, halv:1000 },
   { namn:"Gubbängen",   lat:59.2670, lng:18.0800, halv:1000 },
