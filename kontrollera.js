@@ -1,11 +1,10 @@
 /* Kontrollerar kora.html utan webbläsare.
    Syntaxkontroll hittar inte odeklarerade variabler — det gör "use strict"
    vid körning. Därför körs hela skriptet mot en låtsas-DOM. */
-const fs = require("fs");
-const path = process.argv[2] || "/mnt/user-data/outputs/kora.html";
-const html = fs.readFileSync(path, "utf8");
-const skript = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]);
-const js = skript[skript.length - 1];
+const pathMod = require("path");
+const path = process.argv[2] || pathMod.join(__dirname, "kora.html");
+const app = require("./miljo.js").laddaApp(path);
+const { html, js } = app;
 
 if(!js || js.trim().length < 50){
   console.log("Ingen skriptkod i " + path.split("/").pop() + " — inget att kontrollera.");
@@ -22,7 +21,7 @@ for(const m of js.matchAll(/\$\("([^"]+)"\)/g))
 
 /* 2. Kör skriptet i strikt läge mot en låtsas-DOM. Odeklarerade
       variabler kastar ReferenceError direkt. */
-require("./miljo.js").stall(global);
+require("./miljo.js").stall(global, app.katalog);
 
 /* 3. Statisk genomsökning: hittar variabler som används men aldrig
       deklareras, även inne i funktioner som inte körs vid start.
@@ -89,6 +88,21 @@ try{
   console.log("  inga odeklarerade variabler vid start");
 }catch(e){
   anm(e.name + ": " + e.message);
+}
+
+/* 4. Laddningsordning. Webbläsaren kör varje <script> för sig, i tur och
+      ordning. En funktion i en senare fil finns inte när en tidigare fil
+      körs — något som en sammanslagen körning aldrig märker. Därför körs
+      filerna här en och en, i samma delade globala miljö som i webbläsaren. */
+if(app.filer.length > 1){
+  console.log("Kör filerna en och en i webbläsarens ordning…");
+  const vm = require("vm");
+  let ok = true;
+  for(const f of app.filer){
+    try{ vm.runInThisContext(f.kod, { filename:f.namn }); }
+    catch(e){ anm(`${f.namn}: ${e.name}: ${e.message}`); ok = false; break; }
+  }
+  if(ok) console.log(`  ${app.filer.length} filer laddas utan fel i rätt ordning`);
 }
 
 console.log(fel === 0 ? "\nKONTROLL GODKÄND" : `\n${fel} FEL HITTADE`);

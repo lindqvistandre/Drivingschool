@@ -10,10 +10,10 @@
    Allt som en gång fungerat ska ha ett prov här. Tas något bort
    av misstag faller provet.
    ═══════════════════════════════════════════════════════════════ */
-const fs = require("fs");
-const sokvag = process.argv[2] || "/mnt/user-data/outputs/kora.html";
-const html = fs.readFileSync(sokvag, "utf8");
-const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop();
+const pathMod = require("path");
+const sokvag = process.argv[2] || pathMod.join(__dirname, "kora.html");
+const APP = require("./miljo.js").laddaApp(sokvag);
+const { html, js } = APP;
 
 let fel = 0, prov = 0;
 const grupp = t => console.log("\n── " + t);
@@ -26,7 +26,7 @@ const nara = (v, f, tol, text) =>
   ok(Math.abs(v - f) <= tol, text, `fick ${(+v).toFixed(2)}, väntade ${f}`);
 
 /* ── Låtsas-webbläsare ─────────────────────────────────────── */
-require("./miljo.js").stall(global);
+require("./miljo.js").stall(global, APP.katalog);
 
 /* ── Ladda den riktiga koden och plocka ut funktionerna ────── */
 const EXPORT = ["forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",

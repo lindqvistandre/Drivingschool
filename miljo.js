@@ -1,6 +1,28 @@
 /* Låtsas-webbläsare som både kontrollera.js och tester.js använder.
    Ligger i en egen fil så att de två verktygen inte kan glida isär. */
-module.exports.stall = function(G){
+const fs = require("fs"), pathMod = require("path");
+
+/* Läser appens kod i samma ordning som webbläsaren: lokala <script src>
+   i tur och ordning, plus eventuella inbäddade skript. CDN-skript och
+   fragebank.js hoppas över (de ersätts av låtsas-miljön). */
+module.exports.laddaApp = function(htmlSokvag){
+  const html = fs.readFileSync(htmlSokvag, "utf8");
+  const katalog = pathMod.resolve(pathMod.dirname(htmlSokvag));
+  const filer = [];
+  for(const m of html.matchAll(/<script(?:\s+src="([^"]+)")?\s*>([\s\S]*?)<\/script>/g)){
+    const src = m[1], inbaddad = m[2];
+    if(src){
+      if(/^https?:/.test(src) || /fragebank\.js$/.test(src)) continue;
+      const p = pathMod.join(katalog, src);
+      filer.push({ namn:src, kod:fs.readFileSync(p, "utf8") });
+    } else if(inbaddad && inbaddad.trim().length > 50){
+      filer.push({ namn:"(inbäddat)", kod:inbaddad });
+    }
+  }
+  return { html, katalog, filer, js: filer.map(f => f.kod).join("\n") };
+};
+
+module.exports.stall = function(G, katalog){
 function falsktElement(){
   const e = {
     style:{}, dataset:{}, classList:{ add(){}, remove(){} },
@@ -88,5 +110,5 @@ G.mapillary = { Viewer: function(){ return { on(){}, moveTo(){ return Promise.re
   getBearing(){ return Promise.resolve(0); }, resize(){} }; } };
 
 
-  try{ require("/mnt/user-data/outputs/fragebank.js"); }catch(e){}
+  try{ require(pathMod.resolve(katalog || __dirname, "fragebank.js")); }catch(e){}
 };
