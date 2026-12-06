@@ -27,7 +27,7 @@ Legend: **[ ]** ej påbörjad · **[~]** påbörjad · **[x]** klar och pushad
 - [x] **B2. Framsteg sparas inte.** Besvarade frågor och anmärkningar
       försvinner när man laddar om.
 - [x] **B3. Trafiksignaler växlar inte.** De står som dekoration.
-- [ ] **B4. Områdena är nio separata rutor.** Söderort bör hänga ihop så att
+- [x] **B4. Områdena är nio separata rutor.** Söderort bör hänga ihop så att
       man kan köra från Farsta till Hökarängen.
 - [ ] **B5. Ingen backspegel.** Går inte att kontrollera bakåt, vilket är en
       del av både omkörning och sväng.
@@ -52,18 +52,35 @@ Legend: **[ ]** ej påbörjad · **[~]** påbörjad · **[x]** klar och pushad
       moment i utbildningen.
 - [ ] **D3. Kameran kan hamna inne i hus.**
 - [ ] **D4. Inga gående.** Övergångsställen saknar någon att väja för.
-- [ ] **D5. Ingen minikarta** under körning.
+- [x] **D5. Ingen minikarta** under körning.
 
 ## E. Teknik
 
 - [x] **E1. Automatisk kontroll och regressionsskydd.** `sh kolla.sh` kör
       allt: strukturkontroll av varje app plus 131 regressionsprov mot den
       riktiga koden. Se avsnittet nedan.
-- [ ] **E2. Allt ligger i en fil.** kora.html är över 40 kB med HTML, CSS
+- [x] **E2. Allt ligger i en fil.** kora.html är över 40 kB med HTML, CSS
       och JS i samma dokument.
 - [ ] **E3. Ingen felrapportering.** Krascher i webbläsaren syns inte.
 
 ---
+
+## F. Skyltar och regler (december 2026)
+
+- [x] **F1. Skyltar står till höger och vänds mot trafiken** i stället för att
+  alltid vrida sig mot kameran. Grå baksida syns från andra hållet.
+- [x] **F2. Väjningsplikt** vid utfart från mindre väg mot större, med
+  hajtänder i höger körfält. Rondellinfarter får väjningsplikt + D3-skylt.
+- [x] **F3. Enkelriktat:** C2 "förbud mot infart" i fel ände, ingen mittlinje,
+  anmärkning om du kör mot färdriktningen.
+- [x] **F4. Övergångsställen** målas som zebra med B-skylt på båda sidor.
+- [x] **F5. Hastighetsskyltar** vid infart på gata med annan gräns.
+- [x] **F6. Navigering:** "Hitta"-läge (kör till en gata med GPS-röst och
+  minikarta) och "Minne"-läge (samma mål, ingen karta — lär dig gatorna).
+- [ ] **F7. Stopplikt, huvudled, parkering, bussgata** — OSM-taggarna saknas
+  nästan helt i Söderort, behöver kompletteras för hand eller från NVDB.
+- [ ] **F8. Gående och cyklister** vid övergångsställen.
+- [ ] **F9. Bil och skyltar som 3D-modeller (Blender → GLB)**.
 
 ## Gjort i denna omgång
 

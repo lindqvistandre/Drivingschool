@@ -26,6 +26,35 @@ dubbelklickar på `index.html` utan webbserver.
 
 ## Körvärlden (`kora.html`)
 
+**Snabbstart:** öppna `https://lindqvistandre.github.io/Drivingschool/kora.html`,
+välj **Farsta + Hökarängen**, välj läge och tryck **Bygg världen**.
+
+**Lägen**
+
+| Läge | Vad du gör |
+|---|---|
+| Fri körning | Kör var du vill. Frågor dyker upp på platser där de hör hemma. |
+| Hitta | Du får en gata att köra till, med pil, avstånd och minikarta. |
+| Minne | Samma mål — men utan karta och pil. Så lär du dig gatorna utantill. |
+
+**Skyltar och regler i världen:** hastighetsgränser, väjningsplikt med
+hajtänder, rondeller (D3 + väjningsplikt), enkelriktat (C2 i fel ände),
+övergångsställen med zebra, trafiksignaler. Skyltarna står till höger och
+vänder framsidan mot trafiken. Bedömningen ger anmärkning för fortkörning,
+fel sida, kört mot enkelriktat, ej väjt, ej blinkat, rött ljus, krock m.m.
+
+**Kartdata** hämtas av GitHub Actions (`.github/workflows/kartdata.yml` →
+`verktyg/hamta_kartdata.py`) till `data/*.json`, så appen behöver inte fråga
+Overpass. Kör workflowen för hand under *Actions* om du lägger till ett område.
+
+**Kodstruktur:** `kora.html` (bara markup/CSS) laddar `js/tillstand.js`,
+`natet.js`, `varld.js`, `grafik.js`, `graf.js`, `bil.js`, `bedomning.js`,
+`navigering.js`, `slinga.js`, `fragor.js`, `start.js` — i den ordningen.
+
+**Innan varje push:** `sh kolla.sh`. Den kör statisk kontroll, regressionsprov
+och integrationsprov som bygger världen av varje datafil och kör bilen. Är
+något rött pushas inget.
+
 Öppna filen, välj område och tryck **Bygg världen**. Ingen token behövs.
 
 Appen frågar OpenStreetMap via Overpass API efter alla vägar, byggnader och

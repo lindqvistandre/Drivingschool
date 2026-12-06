@@ -64,6 +64,7 @@ let tidFortkorning = 0, tidFelSida = 0, tidMotEnkel = 0, forraSegStor = null;
 let husrutnat = new Map(), signaler = [];
 let korstrackaM = 0;
 let statistik = {};
+let statistikSkyltar = {}, korsningspunkter_cache = [];
 
 /* Tecken */
 let blinkers = 0, blinkersVidSvang = false, kurshistorik = [];

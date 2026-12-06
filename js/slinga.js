@@ -74,7 +74,8 @@ function uppdatera(dt){
 
   // Skyltar vänds mot kameran
   skyltlista.forEach(s => {
-    if(Math.abs(s.x - korning.x) < 90 && Math.abs(s.z - korning.z) < 90)
+    if(s.vinkel === undefined &&
+       Math.abs(s.x - korning.x) < 90 && Math.abs(s.z - korning.z) < 90)
       s.mesh.lookAt(kamera.position);
   });
 

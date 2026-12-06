@@ -87,6 +87,49 @@ function korVarld(namn, element, omrade){
   ok(st.trad > 0, "träd ställs ut", st.trad);
   ok(st.lyktor > 0, "lyktstolpar ställs ut", st.lyktor);
   ok(iApp("skyltlista.length") > 0, "skyltar ställs ut", iApp("skyltlista.length"));
+  /* Fasta skyltar: står till höger om vägen och vänder framsidan mot trafiken */
+  {
+    const r = iApp(`(() => {
+      let fasta = 0, fel = 0, matta = 0, hoger = 0;
+      const rutnatRunt = (x, z) => {
+        const i = Math.floor(x/RUTA), j = Math.floor(z/RUTA), ut = [];
+        for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++){
+          const l = rutnat.get((i+a) + ":" + (j+b)); if(l) ut.push(...l);
+        }
+        return ut;
+      };
+      for(const s of skyltlista){
+        if(s.vinkel === undefined) continue;
+        fasta++;
+        // framsidan (lokal +z efter rotation) ska peka mot mötande trafik: -(sin v, cos v)
+        const ry = s.mesh.parent.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+        const tx = -Math.sin(s.vinkel), tz = -Math.cos(s.vinkel);
+        if(fx*tx + fz*tz < 0.9) fel++;
+        // Höger sida: mät mot närmaste segment som går i ungefär samma riktning
+        const ux = Math.sin(s.vinkel), uz = Math.cos(s.vinkel);
+        let bast = null, ba = Infinity;
+        for(const g of rutnatRunt(s.x, s.z)){
+          const dx = g.bx-g.ax, dz = g.bz-g.az, L = Math.hypot(dx,dz) || 1;
+          if(Math.abs((dx*ux + dz*uz)/L) < 0.7) continue;
+          const d = avstandTillSegment(s.x, s.z, g);
+          if(d < ba){ ba = d; bast = g; }
+        }
+        if(bast && ba < 15){
+          matta++;
+          const dx = bast.bx-bast.ax, dz = bast.bz-bast.az, L2 = dx*dx+dz*dz || 1;
+          let t = ((s.x-bast.ax)*dx + (s.z-bast.az)*dz)/L2; t = Math.max(0, Math.min(1, t));
+          const px = bast.ax + t*dx, pz = bast.az + t*dz, h = hogerOm(ux, uz);
+          if((s.x-px)*h.x + (s.z-pz)*h.z > 0) hoger++;
+        }
+      }
+      return { fasta, fel, matta, hoger, typer: Object.keys(statistikSkyltar).join(",") };
+    })()`);
+    ok(r.fel === 0, "fasta skyltar vänds mot trafiken", r.fasta + " fasta, " + r.fel + " fel");
+    ok(r.matta === 0 || r.hoger / r.matta >= 0.8, "fasta skyltar står till höger",
+       r.hoger + "/" + r.matta);
+    if(namn !== "Övningsområdet")
+      ok(r.fasta > 0, "riktade skyltar finns", r.typer);
+  }
   ok(iApp("grafLista.length") > 0, "vägnätet blir en graf", iApp("grafLista.length") + " noder");
 
   /* Startläget ska vara på vägen, i höger körfält */

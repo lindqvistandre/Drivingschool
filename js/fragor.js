@@ -10,7 +10,9 @@ const SITUATION = {
   traffic_signals: ["vajning", "skyltar", "placering"],
   crossing:        ["oskyddade", "parkering", "hastighet"],
   fart:            ["hastighet", "placering"],
-  stop:            ["skyltar", "vajning"]
+  stop:            ["skyltar", "vajning"],
+  rondell:         ["vajning", "skyltar"],
+  infart_forbjuden:["skyltar", "placering"]
 };
 
 function placeraFragor(){

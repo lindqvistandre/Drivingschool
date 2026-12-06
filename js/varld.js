@@ -148,6 +148,7 @@ function byggVagar(vagar){
   const asfalt = [], kant = [], streck = [], trottoar = [], kantsten = [];
   korsningar = [];
   const kp = korsningspunkter(vagar);
+  korsningspunkter_cache = kp;
 
   vagar.forEach(v => {
     const typ = VAGTYP[v.tags.highway];
@@ -219,8 +220,10 @@ function byggVagar(vagar){
     // Fyll varje skarv
     p.forEach(q => platta(asfalt, q, hb, 0.001));
     // Spara ändpunkterna — används för att hitta korsningar
-    korsningar.push({ p:p[0], hb, stor, grans, namn, riktning:p[1] },
-                    { p:p[p.length-1], hb, stor, grans, namn, riktning:p[p.length-2] });
+    korsningar.push(
+      { p:p[0], hb, stor, grans, namn, riktning:p[1], enkel, rondell, utfart: enkel ? false : null },
+      { p:p[p.length-1], hb, stor, grans, namn, riktning:p[p.length-2], enkel, rondell,
+        utfart: enkel ? true : null });
   });
 
   texturMesh(trottoar, texturer().trottoar, 2, 0xffffff, 0);
@@ -289,6 +292,29 @@ function skyltTextur(typ){
     g.fillStyle = "#fff"; g.font = "bold 36px sans-serif";
     g.textAlign = "center"; g.textBaseline = "middle";
     g.fillText("STOPP", 64, 66);
+  } else if(typ === "rondell"){
+    // D3 Cirkulationsplats: blå rund med tre vita pilar motsols
+    g.fillStyle = "#0b5aa2"; g.beginPath(); g.arc(64,64,60,0,7); g.fill();
+    g.fillStyle = "#fff";
+    for(let i = 0; i < 3; i++){
+      const a = i * Math.PI*2/3 - Math.PI/2;
+      const x = 64 + Math.cos(a)*30, y = 64 + Math.sin(a)*30;
+      g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill();
+      // pilspets i motsols riktning
+      const t = a - Math.PI/2, px = x + Math.cos(t)*16, py = y + Math.sin(t)*16;
+      g.beginPath(); g.moveTo(px, py);
+      g.lineTo(x + Math.cos(t+2.4)*9, y + Math.sin(t+2.4)*9);
+      g.lineTo(x + Math.cos(t-2.4)*9, y + Math.sin(t-2.4)*9); g.closePath(); g.fill();
+    }
+  } else if(typ === "infart_forbjuden"){
+    // C2 Förbud mot infart med fordon: röd rund med vit tvärbalk
+    g.fillStyle = "#c8102e"; g.beginPath(); g.arc(64,64,60,0,7); g.fill();
+    g.fillStyle = "#fff"; g.fillRect(22, 54, 84, 20);
+  } else if(typ === "enkelriktat"){
+    // E? Enkelriktad trafik: blå rektangel med vit pil
+    g.fillStyle = "#0b5aa2"; g.fillRect(10, 34, 108, 60);
+    g.fillStyle = "#fff"; g.fillRect(22, 58, 62, 12);
+    g.beginPath(); g.moveTo(84, 46); g.lineTo(108, 64); g.lineTo(84, 82); g.closePath(); g.fill();
   } else if(typ === "crossing"){
     g.fillStyle = "#0b5aa2"; g.fillRect(14,14,100,100);
     g.fillStyle = "#fff";
@@ -324,37 +350,123 @@ function forNaraAnnanSkylt(x, z, minsta){
   return false;
 }
 
-function stallSkylt(textur, x, z, storlek, skyltTyp){
+/* vinkel = den färdriktning (kurs) som skylten gäller för. Skylten vänds
+   då mot de förare som kör åt det hållet, och har en grå baksida — som
+   en riktig skylt. Utan vinkel vänds den mot kameran som förut. */
+function stallSkylt(textur, x, z, storlek, skyltTyp, vinkel){
   if(skyltTyp !== "traffic_signals" && forNaraAnnanSkylt(x, z, 9)) return false;
   const grupp = new THREE.Group();
   const stolpe = new THREE.Mesh(
     new THREE.CylinderGeometry(0.055, 0.055, 2.2, 6),
     new THREE.MeshLambertMaterial({ color:0x9aa0a6 }));
   stolpe.position.y = 1.1;
+  stolpe.castShadow = true;
   grupp.add(stolpe);
+  const fast = typeof vinkel === "number";
   const skiva = new THREE.Mesh(
     new THREE.PlaneGeometry(storlek, storlek),
     new THREE.MeshBasicMaterial({ map:textur, transparent:true,
-      side:THREE.DoubleSide, depthWrite:false }));
+      side: fast ? THREE.FrontSide : THREE.DoubleSide, depthWrite:false }));
   skiva.position.y = 2.3 + storlek/2;
   grupp.add(skiva);
+  if(fast){
+    // Framsidan (normal +z) vänds mot föraren: normalen = −färdriktningen
+    grupp.rotation.y = Math.atan2(-Math.sin(vinkel), -Math.cos(vinkel));
+    const bak = new THREE.Mesh(new THREE.PlaneGeometry(storlek*0.92, storlek*0.92),
+      new THREE.MeshLambertMaterial({ color:0x8d939a }));
+    bak.position.set(0, skiva.position.y, -0.02);
+    bak.rotation.y = Math.PI;
+    grupp.add(bak);
+  }
   grupp.position.set(x, 0, z);
   scen.add(grupp);
-  skyltlista.push({ x, z, mesh:skiva, typ:skyltTyp });
+  skyltlista.push({ x, z, mesh:skiva, typ:skyltTyp, vinkel: fast ? vinkel : undefined });
   return true;
+}
+
+/* Ställer en skylt för trafik som kör från "fran" mot "mot" längs en gata:
+   bak meter före punkten "mot", på höger sida utanför vägbanan. */
+function stallVidInfart(textur, fran, mot, hb, bak, storlek, typ){
+  const dx = mot.x - fran.x, dz = mot.z - fran.z, l = Math.hypot(dx, dz) || 1;
+  const ux = dx/l, uz = dz/l, r = hogerOm(ux, uz);
+  const b = Math.min(bak, l * 0.8);
+  return stallSkylt(textur, mot.x - ux*b + r.x*(hb + 1.4), mot.z - uz*b + r.z*(hb + 1.4),
+                    storlek, typ, Math.atan2(ux, uz));
+}
+
+/* Väjningslinje ("hajtänder"): trianglar tvärs över höger körfält, med
+   spetsen mot den som ska väja. */
+function vajningslinje(ut, fran, mot, hb, enkel){
+  const dx = mot.x - fran.x, dz = mot.z - fran.z, l = Math.hypot(dx, dz) || 1;
+  const ux = dx/l, uz = dz/l, r = hogerOm(ux, uz);
+  const back = Math.min(2.5, l*0.5);
+  const cx = mot.x - ux*back, cz = mot.z - uz*back;
+  const fran0 = enkel ? -hb + 0.3 : 0.15, till = hb - 0.3;
+  for(let t = fran0; t < till - 0.4; t += 0.9){
+    const ax = cx + r.x*t,       az = cz + r.z*t;
+    const bx = cx + r.x*(t+0.6), bz = cz + r.z*(t+0.6);
+    const sx = cx + r.x*(t+0.3) - ux*0.9, sz = cz + r.z*(t+0.3) - uz*0.9;
+    ut.push(ax, 0.025, az,  bx, 0.025, bz,  sx, 0.025, sz);
+  }
+}
+
+/* Övergångsställe: breda vita band längs vägen, tvärs över hela bredden */
+function overgangsmarkering(ut, x, z, seg){
+  const dx = seg.bx - seg.ax, dz = seg.bz - seg.az, l = Math.hypot(dx, dz) || 1;
+  const ux = dx/l, uz = dz/l, r = hogerOm(ux, uz);
+  for(let t = -seg.halvbredd + 0.4; t < seg.halvbredd - 0.3; t += 1.0){
+    const mx = x + r.x*(t+0.25), mz = z + r.z*(t+0.25);
+    band(ut, { x:mx - ux*1.5, z:mz - uz*1.5 }, { x:mx + ux*1.5, z:mz + uz*1.5 }, 0.25, 0.025);
+  }
+}
+
+/* Närmaste segment och vilken ände som leder mot en korsning */
+function segmentVidNod(x, z){
+  const n = narmasteVag(x, z);
+  return n.seg && n.avstand < n.seg.halvbredd + 4 ? n.seg : null;
 }
 
 function byggSkyltar(noder){
   const tex = {};
-  ["give_way","stop","crossing","traffic_signals"].forEach(t => tex[t] = skyltTextur(t));
+  ["give_way","stop","crossing","traffic_signals","rondell","infart_forbjuden",
+   "enkelriktat"].forEach(t => tex[t] = skyltTextur(t));
   const fartTex = {};
+  const markering = [];
+  const kp = korsningspunkter_cache || [];
+  const naraKp = (x, z) => kp.length && naraKorsning(kp, x, z, 14);
+  const raknare = { osm:0, vajning:0, fart:0, rondell:0, enkel:0, overgang:0 };
 
-  // 1. Skyltar som faktiskt finns i OSM
-  noder.slice(0, 700).forEach(n => {
-    if(!tex[n.tags.highway]) return;
+  // 1. Skyltar som finns i OSM. Noden ligger mitt på vägen, så skylten
+  //    flyttas ut till höger sida, vänd mot den trafik som ska lyda den.
+  noder.slice(0, 900).forEach(n => {
+    const typ = n.tags.highway;
+    if(!tex[typ]) return;
     const p = tillMeter(n.lat, n.lon);
-    if(n.tags.highway === "traffic_signals"){ byggSignal(p.x, p.z); return; }
-    stallSkylt(tex[n.tags.highway], p.x, p.z, 1.5, n.tags.highway);
+    if(typ === "traffic_signals"){ byggSignal(p.x, p.z); return; }
+    const seg = segmentVidNod(p.x, p.z);
+    if(!seg){ if(stallSkylt(tex[typ], p.x, p.z, 1.5, typ)) raknare.osm++; return; }
+    const a = { x:seg.ax, z:seg.az }, b = { x:seg.bx, z:seg.bz };
+    if(typ === "crossing"){
+      overgangsmarkering(markering, p.x, p.z, seg);
+      raknare.overgang++;
+      // Skylt på båda sidor, för trafik från båda hållen
+      if(stallVidInfart(tex.crossing, a, p, seg.halvbredd, 0, 1.25, "crossing")) raknare.osm++;
+      if(!seg.enkel) stallVidInfart(tex.crossing, b, p, seg.halvbredd, 0, 1.25, "crossing");
+      return;
+    }
+    // give_way / stop: direction=forward gäller trafik längs vägens riktning,
+    // backward motsatt. Saknas taggen: trafik som kör mot närmaste korsning.
+    let fran = a;
+    if(n.tags.direction === "backward") fran = b;
+    else if(n.tags.direction !== "forward"){
+      const dA = kp.reduce((m, q) => Math.min(m, Math.hypot(q.x-a.x, q.z-a.z)), 1e9);
+      const dB = kp.reduce((m, q) => Math.min(m, Math.hypot(q.x-b.x, q.z-b.z)), 1e9);
+      fran = dB < dA ? a : b;
+    }
+    if(stallVidInfart(tex[typ], fran, p, seg.halvbredd, 2, 1.5, typ)){
+      raknare.osm++;
+      vajningslinje(markering, fran, p, seg.halvbredd, seg.enkel);
+    }
   });
 
   // 2. Härledda väjningspliktsmärken.
@@ -362,35 +474,60 @@ function byggSkyltar(noder){
   //    regeln gäller ändå: den som kommer från en mindre gata ut på en
   //    större har väjningsplikt. Vi letar upp varje sådan mynning i
   //    vägnätet och sätter dit märket själva.
-  let satta = 0;
   korsningar.forEach(k => {
-    if(k.stor || satta > 120) return;            // bara mindre gator
+    if(k.stor || k.rondell || raknare.vajning > 250) return;    // bara mindre gator
     const n = narmasteStoraVag(k.p.x, k.p.z);
-    if(!n || n.avstand > n.hb + 9) return;
-    // Backa 7 m in på den lilla gatan och ställ märket 2,5 m åt sidan
-    const dx = k.p.x - k.riktning.x, dz = k.p.z - k.riktning.z;
-    const l = Math.hypot(dx, dz) || 1;
-    const bx = k.p.x - dx/l*8, bz = k.p.z - dz/l*8;
-    if(stallSkylt(tex.give_way, bx - dz/l*(k.hb+1.4), bz + dx/l*(k.hb+1.4), 1.5, "give_way"))
-      satta++;
+    if(!n || n.avstand > n.hb + 9 || n.rondell) return;
+    if(k.enkel && k.utfart === false) return;     // enkelriktad bort från korsningen
+    if(stallVidInfart(tex.give_way, k.riktning, k.p, k.hb, 8, 1.5, "give_way")){
+      raknare.vajning++;
+      vajningslinje(markering, k.riktning, k.p, k.hb, k.enkel);
+    }
   });
 
-  // 3. Hastighetsskyltar där gränsen ändras
-  let fartSatta = 0;
+  // 3. Cirkulationsplatser: väjningsplikt och rondellmärke vid varje infart
   korsningar.forEach(k => {
-    if(fartSatta > 60) return;
+    if(k.rondell || raknare.rondell > 120) return;
+    const n = narmasteStoraVag(k.p.x, k.p.z, true);
+    if(!n || n.avstand > n.hb + 6) return;
+    if(k.enkel && k.utfart === false) return;
+    if(stallVidInfart(tex.give_way, k.riktning, k.p, k.hb, 6, 1.4, "give_way")){
+      vajningslinje(markering, k.riktning, k.p, k.hb, k.enkel);
+      raknare.rondell++;
+    }
+    stallVidInfart(tex.rondell, k.riktning, k.p, k.hb, 18, 1.2, "rondell");
+  });
+
+  // 4. Enkelriktat: märket Förbud mot infart där den enkelriktade gatan
+  //    slutar, vänt mot den som skulle köra in åt fel håll
+  korsningar.forEach(k => {
+    if(!k.enkel || k.rondell || k.utfart !== true || raknare.enkel > 150) return;
+    // k.p är gatans slutpunkt i färdriktningen; den som kommer utifrån
+    // kör från korsningen in mot k.riktning
+    const ut = { x:k.p.x + (k.p.x - k.riktning.x), z:k.p.z + (k.p.z - k.riktning.z) };
+    if(stallVidInfart(tex.infart_forbjuden, ut, k.p, k.hb, -3, 1.2, "infart_forbjuden"))
+      raknare.enkel++;
+  });
+
+  // 5. Hastighetsskyltar där gränsen ändras
+  korsningar.forEach(k => {
+    if(raknare.fart > 90 || k.rondell) return;
     const n = narmasteStoraVag(k.p.x, k.p.z);
     if(!n || n.avstand > n.hb + 9 || n.grans === k.grans) return;
     if(!fartTex[k.grans]) fartTex[k.grans] = fartTextur(k.grans);
-    const dx = k.p.x - k.riktning.x, dz = k.p.z - k.riktning.z;
-    const l = Math.hypot(dx, dz) || 1;
-    if(stallSkylt(fartTex[k.grans],
-      k.p.x - dx/l*17 - dz/l*(k.hb+1.4),
-      k.p.z - dz/l*17 + dx/l*(k.hb+1.4), 1.3, "fart"))
-      fartSatta++;
+    // Skylten möter den som svänger in på den mindre gatan, alltså
+    // trafik från korsningen och inåt
+    const inat = { x:k.p.x, z:k.p.z };
+    const dx = k.riktning.x - k.p.x, dz = k.riktning.z - k.p.z, l = Math.hypot(dx, dz) || 1;
+    const mal = { x:k.p.x + dx/l*20, z:k.p.z + dz/l*20 };
+    if(k.enkel && k.utfart === true) return;      // ingen får köra in här
+    if(stallVidInfart(fartTex[k.grans], inat, mal, k.hb, 0, 1.3, "fart")) raknare.fart++;
   });
 
-  logg(`${satta} väjningsplikter och ${fartSatta} hastighetsskyltar härledda ur vägnätet`);
+  if(markering.length) lagg(markering, 0xf0eee6, 0);
+  statistikSkyltar = raknare;
+  logg(`Skyltar: ${raknare.osm} från kartan, ${raknare.vajning} väjningsplikter, ` +
+       `${raknare.rondell} rondellinfarter, ${raknare.enkel} enkelriktat, ${raknare.fart} hastighet`);
 }
 
 /* B3: en riktig signalstolpe med tre lampor */
@@ -414,19 +551,20 @@ function byggSignal(x, z){
   signaler.push({ x, z, lage:"rott", tid:4 + Math.random()*10, lampa });
 }
 
-function narmasteStoraVag(x, z){
+/* Närmaste större väg — eller, med rondell=true, närmaste rondellsegment */
+function narmasteStoraVag(x, z, rondell){
   const i = Math.floor(x/RUTA), j = Math.floor(z/RUTA);
   let bast = null, ba = Infinity;
   for(let a = -1; a <= 1; a++) for(let b = -1; b <= 1; b++){
     const lista = rutnat.get((i+a) + ":" + (j+b));
     if(!lista) continue;
     for(const s of lista){
-      if(!s.stor) continue;
+      if(rondell ? !s.rondell : !s.stor) continue;
       const d = avstandTillSegment(x, z, s);
       if(d < ba){ ba = d; bast = s; }
     }
   }
-  return bast ? { avstand:ba, hb:bast.halvbredd, grans:bast.grans } : null;
+  return bast ? { avstand:ba, hb:bast.halvbredd, grans:bast.grans, rondell:!!bast.rondell } : null;
 }
 
 /* ═══ Rutnät för snabb vägsökning ═══ */
