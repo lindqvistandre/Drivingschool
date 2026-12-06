@@ -1,4 +1,15 @@
 /* ═══ Start ═══ */
+let valtNavLage = "fri";
+function byggLagesval(){
+  document.querySelectorAll("[data-lage]").forEach(b => {
+    b.addEventListener("click", () => {
+      valtNavLage = b.dataset.lage;
+      document.querySelectorAll("[data-lage]").forEach(x =>
+        x.setAttribute("aria-pressed", String(x === b)));
+    });
+  });
+}
+
 function byggGrafikval(){
   const v = $("grafikval");
   v.value = grafikniva();
@@ -43,13 +54,15 @@ async function starta(element){
     const t = nyTrafikbil(korning.x, korning.z);
     if(t) trafik.push(t);
   }
-  const antalFragor = placeraFragor();
+  // I minnesläget och Hitta dit ska frågerutorna inte avbryta körningen
+  const antalFragor = valtNavLage === "fri" ? placeraFragor() : 0;
   logg(`${antalFragor} frågor utplacerade i världen`);
   byggKompass();
   framdrift(1);
 
   $("start").style.display = "none";
   $("hud").hidden = false;
+  sattNavLage(valtNavLage);
   klocka = new THREE.Clock();
   pagar = true;
   animera();
@@ -162,3 +175,5 @@ function animera(){
 
 byggValj();
 byggGrafikval();
+byggLagesval();
+$("nyttmal").addEventListener("click", () => { if(navLage !== "fri") nyttMal(); });

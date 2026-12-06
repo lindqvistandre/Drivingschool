@@ -13,8 +13,10 @@ function byggGraf(){
   vagsegment.forEach(s => {
     const a = ta(s.ax, s.az), b = ta(s.bx, s.bz);
     if(a === b) return;
-    a.ut.push({ till:b, seg:s });
-    b.ut.push({ till:a, seg:s });
+    // tillaten = får man köra åt det här hållet? Enkelriktade segment går
+    // bara från a till b (geometrin är redan vänd för oneway=-1).
+    a.ut.push({ till:b, seg:s, tillaten:true });
+    b.ut.push({ till:a, seg:s, tillaten:!s.enkel });
   });
   grafLista = [...grafNoder.values()].filter(n => n.ut.length > 0);
   return grafLista.length;
@@ -102,6 +104,7 @@ function flyttaTrafik(dt){
       const kurs = Math.atan2(dx, dz);
       let bast = null, bastDiff = 9;
       for(const u of b.till.ut){
+        if(u.tillaten === false) continue;
         if(u.till === b.fran && b.till.ut.length > 1) continue;
         const d = riktningsskillnad(
           Math.atan2(u.till.x - b.till.x, u.till.z - b.till.z) * 180/Math.PI,

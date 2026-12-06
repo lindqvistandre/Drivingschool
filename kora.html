@@ -105,6 +105,26 @@ canvas{display:block}
 .varning button{background:rgba(0,0,0,.3);border-radius:3px;padding:3px 9px;
   font-family:var(--display);font-weight:600;font-size:12px;text-transform:uppercase}
 
+.lagen{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:520px}
+.lage{background:var(--panel);border:1px solid var(--linje);border-radius:6px;padding:9px 12px;
+  text-align:left;min-width:150px;flex:1}
+.lage b{display:block;font-family:var(--display);font-weight:600;font-size:16px;letter-spacing:.03em}
+.lage span{display:block;font-size:11.5px;color:var(--dov);margin-top:2px}
+.lage[aria-pressed="true"]{border-color:var(--gul);background:var(--panelljus)}
+.lage[aria-pressed="true"] b{color:var(--gul)}
+
+.nav{display:flex;gap:10px;align-items:center;background:rgba(11,90,162,.94);
+  border-radius:6px;padding:8px 12px 8px 9px;max-width:100%;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.nav__pil{font-size:34px;line-height:1;width:38px;text-align:center;font-weight:700}
+.nav__text{font-family:var(--display);font-weight:600;font-size:17px;line-height:1.15}
+.nav__under{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#cfe2f5;margin-top:3px}
+.nav__under b{color:#fff;font-weight:500}
+.minikarta{width:150px;height:150px;border-radius:8px;border:1px solid var(--linje);
+  pointer-events:none}
+.navmeddelande{position:absolute;left:50%;top:calc(var(--topp) + 46px);transform:translateX(-50%);
+  background:rgba(47,143,91,.95);border-radius:5px;padding:8px 16px;font-family:var(--display);
+  font-weight:600;font-size:16px;letter-spacing:.03em;white-space:nowrap}
+
 .atgarder{position:absolute;right:11px;top:calc(var(--topp) + 44px);display:flex;
   flex-direction:column;gap:6px;align-items:flex-end;pointer-events:auto}
 .hknapp{background:rgba(25,28,32,.88);border:1px solid var(--linje);border-radius:4px;
@@ -170,6 +190,11 @@ canvas{display:block}
   .atgarder{right:22px}
   .gata{font-size:19px}
 }
+@media (max-width:520px){
+  .minikarta{width:112px;height:112px}
+  .nav__text{font-size:15px}
+  .nav__pil{font-size:28px;width:30px}
+}
 @media (max-width:380px){
   .pedal{width:58px;height:58px;font-size:20px}
   .blinkknapp{width:42px;height:32px}
@@ -230,6 +255,11 @@ canvas{display:block}
   <p>Världen byggs av riktiga vägdata. Gator, hastighetsgränser, väjningsplikter och
      övergångsställen kommer från kartan — inte från foton. Därför finns inga luckor.</p>
   <div class="valj" id="valj"></div>
+  <div class="lagen" role="group" aria-label="Övningsläge">
+    <button class="lage" data-lage="fri" aria-pressed="true"><b>Fri körning</b><span>Kör var du vill, med frågor på vägen</span></button>
+    <button class="lage" data-lage="hitta" aria-pressed="false"><b>Hitta dit</b><span>Vägbeskrivning med gatunamn</span></button>
+    <button class="lage" data-lage="minne" aria-pressed="false"><b>Minnesläge</b><span>Ingen karta, ingen hjälp</span></button>
+  </div>
   <div class="knapprad">
     <button class="knapp knapp--gul" id="bygg">Bygg världen</button>
     <button class="knapp" id="testvarld">Övningsområde</button>
@@ -254,6 +284,13 @@ canvas{display:block}
   <div class="kompassband" id="kompassband"><b id="kband"></b><em></em></div>
 
   <div class="info">
+    <div class="nav" id="nav" hidden>
+      <div class="nav__pil" id="nav-pil">↑</div>
+      <div class="nav__kropp">
+        <div class="nav__text" id="nav-text">—</div>
+        <div class="nav__under"><span id="nav-avst"></span> · mål: <b id="nav-mal">—</b></div>
+      </div>
+    </div>
     <div class="bricka gata" id="gata">—</div>
     <div class="bricka rakning" id="anmbricka">Anm <b id="anmrakning">0</b> ·
       Rätt <b id="rattrakning">0</b>/<b id="fragerakning">0</b></div>
@@ -267,7 +304,10 @@ canvas{display:block}
     <button class="hknapp" id="avsluta">Avsluta pass</button>
     <button class="hknapp" id="spara">Spara världen</button>
     <button class="hknapp" id="byt">Byt område</button>
+    <button class="hknapp" id="nyttmal" hidden>Nytt mål</button>
+    <canvas class="minikarta" id="minikarta" width="150" height="150"></canvas>
   </div>
+  <div class="navmeddelande" id="navmeddelande" hidden>—</div>
 
   <div class="fartruta">
     <div class="fart"><span id="farttext">0</span><u>km/h</u></div>
@@ -336,6 +376,7 @@ canvas{display:block}
 <script src="js/graf.js"></script>
 <script src="js/bil.js"></script>
 <script src="js/bedomning.js"></script>
+<script src="js/navigering.js"></script>
 <script src="js/slinga.js"></script>
 <script src="js/fragor.js"></script>
 <script src="js/start.js"></script>

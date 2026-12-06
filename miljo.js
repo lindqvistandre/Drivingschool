@@ -39,7 +39,7 @@ function falsktElement(){
 function falsktRitstift(){
   const g = {};
   ["clearRect","fillRect","beginPath","moveTo","lineTo","closePath","fill",
-   "arc","fillText","createLinearGradient","addColorStop"].forEach(n =>
+   "arc","fillText","createLinearGradient","addColorStop","stroke","strokeRect","save","restore","translate","rotate","setLineDash","measureText"].forEach(n =>
      g[n] = () => ({ addColorStop(){} }));
   g.createLinearGradient = () => ({ addColorStop(){} });
   return g;
@@ -51,7 +51,8 @@ G.document = {
   getElementById: () => falsktElement(),
   createElement: () => falsktElement(),
   body: Object.assign(falsktElement(), { appendChild(){} }),
-  addEventListener(){}
+  addEventListener(){},
+  querySelectorAll(){ return []; }, querySelector(){ return null; }
 };
 G.navigator = { onLine:true, clipboard:{ writeText(){ return Promise.resolve(); } } };
 G.location = { protocol:"https:", origin:"https://test", hostname:"test" };

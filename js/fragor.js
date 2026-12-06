@@ -23,7 +23,10 @@ function placeraFragor(){
   const alla = bank.slice().sort(() => Math.random()-0.5);
   const anvanda = new Set();        // en fråga får bara placeras en gång
 
-  const platser = skyltlista.filter(s => SITUATION[s.typ]).sort(() => Math.random()-0.5);
+  // Ingen fråga direkt vid startplatsen — man ska hinna köra först
+  const platser = skyltlista.filter(s => SITUATION[s.typ] &&
+      Math.hypot(s.x - korning.x, s.z - korning.z) > 80)
+    .sort(() => Math.random()-0.5);
   fragepunkter = [];
 
   for(const s of platser){
@@ -135,6 +138,7 @@ $("byt").addEventListener("click", () => {
   vagsegment = []; rutnat = new Map(); husrutnat = new Map();
   korsningar = []; skyltlista = []; signaler = []; startSegment = null;
   kurshistorik = []; anmarkningar = []; senasteAnmarkning = {};
+  navMal = null; navRutt = []; navInstruktioner = []; navKomponent = null;
   trafik = []; grafNoder = new Map(); grafLista = [];
   fragepunkter = []; aktivFraga = null;
   $("hud").hidden = true;

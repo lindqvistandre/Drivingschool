@@ -100,6 +100,13 @@ function korVarld(namn, element, omrade){
   ok(start.seg.enkel || start.side > 0.5, "startar i höger körfält",
      start.side !== null ? start.side.toFixed(2) + " m" : "–");
 
+  const antalFragor = iApp("fragepunkter.length");
+  const naraStart = iApp(`fragepunkter.filter(p => Math.hypot(p.x-korning.x, p.z-korning.z) < 80).length`);
+  ok(naraStart === 0, "ingen fråga ligger direkt vid startplatsen", antalFragor + " frågor totalt");
+  /* Frågorna stoppar bilen när de öppnas. Körproven nedan ska mäta körningen,
+     så frågorna tas bort här — annars blir provet beroende av slumpen. */
+  iApp("fragepunkter = []; aktivFraga = null;");
+
   /* Kör rakt fram med gasen i tre sekunder, 60 bilder per sekund */
   iApp(`tangent["w"] = true;`);
   for(let i = 0; i < 180; i++) iApp("uppdatera(1/60)");
@@ -130,6 +137,33 @@ function korVarld(namn, element, omrade){
                                            "krockHus","tecken"].includes(a));
   ok(felaktiga.length === 0, "rak körning i höger körfält ger ingen anmärkning",
      felaktiga.join(", ") || "inga");
+
+  /* Hitta dit: mål, rutt, vägbeskrivning, och framme vid målet */
+  iApp(`aterstall(); fragepunkter = []; sattNavLage("hitta");`);
+  const nav = iApp(`({ mal: navMal && navMal.namn, rutt: navRutt.length,
+      ins: navInstruktioner.map(i => i.text),
+      tillaten: navRutt.every((n, i) => i === 0 || (kantMellan(navRutt[i-1], n) || {}).tillaten !== false),
+      langd: vaglangd(navRutt) })`);
+  ok(!!nav.mal, "Hitta dit väljer en gata som mål", nav.mal || "inget");
+  ok(nav.rutt > 1, "en väg dit räknas fram", Math.round(nav.langd) + " m");
+  ok(nav.tillaten, "vägen kör aldrig mot färdriktningen på enkelriktat");
+  ok(nav.ins.length >= 1 && nav.ins[nav.ins.length-1].startsWith("Du är framme"),
+     "vägbeskrivningen slutar vid målet", nav.ins.slice(0,2).join(" / "));
+  /* Följ rutten nod för nod, som en förare som gör rätt */
+  const fore = iApp("navAvklarade");
+  iApp(`(() => {
+    const vag = navRutt.slice();
+    for(let i = 1; i < vag.length; i++){
+      const a = vag[i-1], b = vag[i];
+      korning.x = b.x; korning.z = b.z;
+      korning.kurs = Math.atan2(b.x - a.x, b.z - a.z); korning.fart = 0;
+      uppdateraNavigering();
+      if(navAvklarade > ${"${fore}"}) break;
+    }
+  })()`.replace("${fore}", String(fore)));
+  ok(iApp("navAvklarade") > fore, "när man följer vägen räknas målet som klart");
+  ok(iApp("!!navMal"), "ett nytt mål väljs direkt efteråt", iApp("navMal && navMal.namn"));
+  iApp(`sattNavLage("fri");`);
 
   /* Kör mot färdriktningen på fel sida: ska ge anmärkning */
   iApp(`anmarkningar = []; senasteAnmarkning = {};`);

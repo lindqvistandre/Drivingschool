@@ -32,7 +32,9 @@ const taDekl = re => { for(const m of js.matchAll(re))
     const n = d.trim().split(/[=:\s]/)[0].replace(/[{}\[\]]/g,"");
     if(n) deklarerade.add(n);
   }); };
-taDekl(/\b(?:let|const|var)\s+([^;=\n]+(?:=[^;\n]*)?(?:,[^;\n]+)*)/g);
+/* (?<!…) i stället för \b: \b ser ett ordslut efter å/ä/ö, så "målet"
+   i en kommentar lästes som nyckelordet let. */
+taDekl(/(?<![\w$À-ÿ])(?:let|const|var)\s+([^;=\n]+(?:=[^;\n]*)?(?:,[^;\n]+)*)/g);
 for(const m of js.matchAll(/\bfunction\s+([A-Za-zÀ-ÿ_$][\w$À-ÿ]*)/g)) deklarerade.add(m[1]);
 for(const m of js.matchAll(/\bfunction[^(]*\(([^)]*)\)/g))
   m[1].split(",").forEach(p => { const n=p.trim().split(/[=\s]/)[0]; if(n) deklarerade.add(n); });
@@ -60,7 +62,7 @@ const kanda = new Set(("window document navigator location localStorage sessionS
  +"AbortSignal CanvasRenderingContext2D HTMLElement Event this arguments "
  +"of in new typeof instanceof return if else for while do switch case break "
  +"continue function class try catch finally throw delete void yield await async "
- +"let const var true false null").split(/\s+/));
+ +"let const var true false null get set").split(/\s+/));
 
 /* Kommentarer och strängar måste bort först — annars läses svensk
    prosa som variabelnamn. */

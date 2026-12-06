@@ -29,7 +29,7 @@ const nara = (v, f, tol, text) =>
 require("./miljo.js").stall(global, APP.katalog);
 
 /* ── Ladda den riktiga koden och plocka ut funktionerna ────── */
-const EXPORT = ["kompassgrader","startlage","valjStart","hogerOm","arEnkelriktad","tillbakaTillVag","datafilnamn","bedomStopplikt","forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
+const EXPORT = ["svangvinkel","svangtext","kortasteVag","vaglangd","byggInstruktioner","storstaKomponent","kompassgrader","startlage","valjStart","hogerOm","arEnkelriktad","tillbakaTillVag","datafilnamn","bedomStopplikt","forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
   "band","platta","byggGraf","nodnyckel","sidolage","kollision","placeraFragor",
   "ovningsomrade","tolkaFart","registreraIRutnat","registreraHus",
   "trafikSkaBromsa","fraga","bbox","tillMeter"];
@@ -297,6 +297,46 @@ ok(K.SERVRAR.every(s => /^https:\/\//.test(s.url)), "alla servrar använder http
 ok(/metod of \["POST","GET"\]/.test(js), "varje server provas med både POST och GET");
 ok(/medTidsgrans/.test(js), "anropen har en tidsgräns");
 ok(/lasCache/.test(js) && /sparaCache/.test(js), "världen cachas lokalt");
+
+/* ═══ Navigering ═══ */
+grupp("Svängriktning i vägbeskrivningen — förankrad i geografi");
+{
+  K._satt("origo", { lat:59.2440, lng:18.0930 });
+  const c = K.tillMeter(59.2440, 18.0930);
+  const n = K.tillMeter(59.2450, 18.0930), s = K.tillMeter(59.2430, 18.0930);
+  const v = K.tillMeter(59.2440, 18.0920), o = K.tillMeter(59.2440, 18.0940);
+  const vin = (a, b, d) => K.svangvinkel(b.x - a.x, b.z - a.z, d.x - b.x, d.z - b.z);
+  ok(K.svangtext(vin(s, c, v)) === "Sväng vänster", "norrut och sedan västerut = vänster",
+     vin(s, c, v).toFixed(0) + "°");
+  ok(K.svangtext(vin(s, c, o)) === "Sväng höger", "norrut och sedan österut = höger",
+     vin(s, c, o).toFixed(0) + "°");
+  ok(K.svangtext(vin(n, c, v)) === "Sväng höger", "söderut och sedan västerut = höger");
+  ok(K.svangtext(vin(s, c, n)) === "Fortsätt rakt fram", "rakt fram är rakt fram");
+}
+
+grupp("Kortaste väg följer enkelriktat");
+{
+  /* A → B → C rakt, och en genväg A → C som är enkelriktad C → A.
+     Kortaste tillåtna väg från A till C måste gå via B. */
+  const A = { x:0, z:0, ut:[] }, B = { x:100, z:0, ut:[] }, C = { x:100, z:100, ut:[] };
+  const seg = (a, b, enkel, namn) => ({ ax:a.x, az:a.z, bx:b.x, bz:b.z, enkel, namn });
+  const kant = (a, b, s, till) => a.ut.push({ till:b, seg:s, tillaten:till });
+  const ab = seg(A, B, false, "Ettan"), bc = seg(B, C, false, "Tvåan"), ca = seg(C, A, true, "Genvägen");
+  kant(A, B, ab, true); kant(B, A, ab, true);
+  kant(B, C, bc, true); kant(C, B, bc, true);
+  kant(C, A, ca, true); kant(A, C, ca, false);      // A → C är förbjudet
+  const vag = K.kortasteVag(A, new Set([C]));
+  ok(vag && vag.length === 3 && vag[1] === B, "går via B, inte mot färdriktningen",
+     vag ? vag.length + " noder" : "ingen väg");
+  const tillbaka = K.kortasteVag(C, new Set([A]));
+  ok(tillbaka && tillbaka.length === 2, "från C till A får genvägen användas");
+  ok(Math.round(K.vaglangd(vag)) === 200, "väglängden räknas i meter", K.vaglangd(vag));
+  K._satt("navMal", { namn:"Tvåan" });
+  const ins = K.byggInstruktioner(vag);
+  ok(ins.some(i => /in på Tvåan/.test(i.text)), "instruktionen nämner nästa gata vid namn",
+     ins.map(i => i.text).join(" / "));
+  ok(ins[ins.length-1].typ === "mal", "sista instruktionen är målet");
+}
 
 /* ═══ 9. Det som orsakade kaoset på mobilen ═══ */
 grupp("hidden-attributet vinner alltid");

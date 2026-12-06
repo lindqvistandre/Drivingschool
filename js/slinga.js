@@ -92,6 +92,7 @@ function uppdatera(dt){
   } else utanforVag = true;
 
   bedom(dt, n);
+  uppdateraNavigering();
   kollaFragepunkt();
   ritaHUD();
 }
@@ -104,7 +105,9 @@ function ritaHUD(){
   $("blink-v").dataset.pa = String(blinkers === -1 && blink);
   $("blink-h").dataset.pa = String(blinkers ===  1 && blink);
   ritaKompass();
-  if(++hudRakning % 10) return;
+  if(++hudRakning % 6) return;
+  ritaMinikarta();
+  visaNavStatus();
   $("granssskylt").textContent = aktuellGrans;
   $("gata").textContent = aktuellGata;
   // Fortkörning och vägbanan hanteras av bedom(); skylten färgas bara om
