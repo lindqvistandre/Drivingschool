@@ -24,12 +24,26 @@ function uppdatera(dt){
   // Bromsen 8 m/s² motsvarar ungefär 0,8 g, en hård men verklig inbromsning.
   const maxFart = 28;                       // m/s ≈ 100 km/h
   const gaspadrag = Math.abs(korning.fart) < 8 ? 2.9 : 2.0;  // svagare på högre fart
-  if(gas)        korning.fart += gaspadrag * dt;
-  else if(broms) korning.fart -= 8.0 * dt;
-  else           korning.fart -= Math.sign(korning.fart) * 1.1 * dt;
-  if(hand)       korning.fart -= Math.sign(korning.fart) * 9 * dt;
+  /* Bromsen stannar bilen och håller den stilla. Back kräver att man
+     släpper bromsen och trycker igen — annars rusar bilen baklänges så
+     fort den stannat, vilket var fallet tidigare (−32 km/h). Backen är
+     begränsad till 10 km/h. */
+  if(!broms) bromsSlappt = true;
+  if(gas){
+    korning.fart += (korning.fart < 0 ? 8.0 : gaspadrag) * dt;
+    bromsSlappt = false;
+  } else if(broms){
+    if(korning.fart > 0.05){
+      korning.fart = Math.max(0, korning.fart - 8.0 * dt);
+      if(korning.fart === 0) bromsSlappt = false;
+    } else if(bromsSlappt || korning.fart < -0.05){
+      korning.fart -= 1.6 * dt;                // backa
+    } else korning.fart = 0;
+  }
+  else korning.fart -= Math.sign(korning.fart) * Math.min(Math.abs(korning.fart), 1.1 * dt);
+  if(hand) korning.fart -= Math.sign(korning.fart) * Math.min(Math.abs(korning.fart), 9 * dt);
   if(utanforVag && korning.fart > 7) korning.fart -= 9 * dt;
-  korning.fart = Math.max(-9, Math.min(maxFart, korning.fart));
+  korning.fart = Math.max(-2.8, Math.min(maxFart, korning.fart));
   if(Math.abs(korning.fart) < 0.12 && !gas && !broms) korning.fart = 0;
 
   // Styrning — minskar med farten, som i en riktig bil
@@ -41,10 +55,12 @@ function uppdatera(dt){
   if(Math.abs(korning.ratt) < 0.01) korning.ratt = 0;
 
   korning.kurs += korning.ratt * (korning.fart / 7) * dt * 2.1;
+  const foreX = korning.x, foreZ = korning.z;
   korning.x += Math.sin(korning.kurs) * korning.fart * dt;
   korning.z += Math.cos(korning.kurs) * korning.fart * dt;
 
   korstrackaM += Math.abs(korning.fart) * dt;
+  flyttaSkuggor(korning.x, korning.z);
   bil.position.set(korning.x, 0, korning.z);
   bil.rotation.y = korning.kurs;
 
@@ -63,7 +79,7 @@ function uppdatera(dt){
   });
 
   const traff = kollision();
-  if(traff) hanteraKollision(traff);
+  if(traff) hanteraKollision(traff, foreX, foreZ);
   uppdateraSignaler(dt);
   flyttaTrafik(dt);
 

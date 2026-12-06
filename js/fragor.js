@@ -134,6 +134,7 @@ $("byt").addEventListener("click", () => {
   scen = null; renderare = null; bil = null;
   vagsegment = []; rutnat = new Map(); husrutnat = new Map();
   korsningar = []; skyltlista = []; signaler = []; startSegment = null;
+  kurshistorik = []; anmarkningar = []; senasteAnmarkning = {};
   trafik = []; grafNoder = new Map(); grafLista = [];
   fragepunkter = []; aktivFraga = null;
   $("hud").hidden = true;

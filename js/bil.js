@@ -1,32 +1,6 @@
 /* ═══ Bilen ═══ */
 function byggBil(){
-  const g = new THREE.Group();
-  const kaross = new THREE.Mesh(
-    new THREE.BoxGeometry(1.8, 0.72, 4.3),
-    new THREE.MeshLambertMaterial({ color:0xd6d9dd }));
-  kaross.position.y = 0.72;
-  g.add(kaross);
-  const tak = new THREE.Mesh(
-    new THREE.BoxGeometry(1.66, 0.62, 2.25),
-    new THREE.MeshLambertMaterial({ color:0x9fa5ab }));
-  tak.position.set(0, 1.37, -0.18);
-  g.add(tak);
-  const hjulGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12);
-  hjulGeo.rotateZ(Math.PI/2);
-  const hjulMat = new THREE.MeshLambertMaterial({ color:0x1b1d20 });
-  [[-0.92,1.42],[0.92,1.42],[-0.92,-1.42],[0.92,-1.42]].forEach(([x,z]) => {
-    const h = new THREE.Mesh(hjulGeo, hjulMat);
-    h.position.set(x, 0.34, z);
-    g.add(h);
-  });
-  [[-0.6,2.16],[0.6,2.16]].forEach(([x,z]) => {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.3,0.16,0.07),
-      new THREE.MeshBasicMaterial({ color:0xfff2c0 }));
-    l.position.set(x, 0.78, z);
-    g.add(l);
-  });
-  scen.add(g);
-  return g;
+  return byggOvningsbil();
 }
 
 /* ═══ Kompassband ═══ */
@@ -145,6 +119,7 @@ function aterstall(){
   if(!startSegment) return;
   const l = startlage(startSegment);
   korning.x = l.x; korning.z = l.z; korning.kurs = l.kurs;
+  kurshistorik = []; blinkers = 0;
 }
 
 
@@ -167,5 +142,6 @@ function tillbakaTillVag(){
   korning.x = px + r.x*sido; korning.z = pz + r.z*sido;
   korning.kurs = Math.atan2(ux, uz);
   korning.fart = 0; korning.ratt = 0;
+  kurshistorik = []; blinkers = 0;
   void l;
 }

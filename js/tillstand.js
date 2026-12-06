@@ -47,6 +47,7 @@ let vagsegment = [], rutnat = new Map(), RUTA = 60, korsningar = [];
 let skyltlista = [];
 let origo = null;
 let korning = { x:0, z:0, kurs:0, fart:0, ratt:0 };
+let bromsSlappt = true;      // back kräver att bromsen släppts vid stillastående
 let tangent = {}, pekreglage = { gas:false, broms:false, vanster:false, hoger:false };
 let aktuellGrans = 50, aktuellGata = "—", utanforVag = false;
 
@@ -62,6 +63,7 @@ let anmarkningar = [], senasteAnmarkning = {}, anmTimer = null;
 let tidFortkorning = 0, tidFelSida = 0, tidMotEnkel = 0, forraSegStor = null;
 let husrutnat = new Map(), signaler = [];
 let korstrackaM = 0;
+let statistik = {};
 
 /* Tecken */
 let blinkers = 0, blinkersVidSvang = false, kurshistorik = [];

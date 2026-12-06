@@ -55,6 +55,7 @@ const kanda = new Set(("window document navigator location localStorage sessionS
  +"THREE L mapillary fetch setTimeout clearTimeout setInterval clearInterval "
  +"requestAnimationFrame performance addEventListener removeEventListener "
  +"innerWidth innerHeight devicePixelRatio AbortController Blob URL FileReader "
+ +"matchMedia Float32Array Uint8Array Uint16Array Uint32Array Int32Array ArrayBuffer "
  +"encodeURIComponent decodeURIComponent parseInt parseFloat isNaN Intl "
  +"AbortSignal CanvasRenderingContext2D HTMLElement Event this arguments "
  +"of in new typeof instanceof return if else for while do switch case break "

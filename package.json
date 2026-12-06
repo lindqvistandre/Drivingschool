@@ -1,0 +1,11 @@
+{
+  "name": "korkort-soderort",
+  "private": true,
+  "description": "Övningsapp för körkortsteori i Söderort. Inget byggsteg — sidan körs direkt. three används bara av proven.",
+  "scripts": {
+    "test": "sh kolla.sh"
+  },
+  "devDependencies": {
+    "three": "0.128.0"
+  }
+}

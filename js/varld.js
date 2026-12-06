@@ -78,19 +78,26 @@ function byggVarld(element){
   });
   logg(`${vagar.length} vägar, ${byggnader.length} byggnader, ${noder.length} skyltpunkter`);
 
+  const niva = grafikniva();
   byggMark();
   byggVagar(vagar);
-  byggByggnader(byggnader);
+  const hus = byggHusSammanslagna(byggnader, niva === "lag" ? 1500 : 6000);
   byggSkyltar(noder);
+  const trad = byggNatur(element, niva === "lag" ? 600 : niva === "mellan" ? 2500 : 5000);
+  const lyktor = byggLyktor(element, niva === "lag" ? 300 : 1500);
+  statistik = { vagar:vagar.length, hus, trad, lyktor, skyltar:skyltlista.length };
   return vagar.length;
 }
 
 function byggMark(){
   const g = new THREE.PlaneGeometry(6000, 6000);
-  const m = new THREE.MeshLambertMaterial({ color:0x4a5a3e });
+  const gras = texturer().gras.clone();
+  gras.repeat.set(6000/9, 6000/9); gras.needsUpdate = true;
+  const m = new THREE.MeshLambertMaterial({ map:gras, color:0xcfd8c4 });
   const mark = new THREE.Mesh(g, m);
   mark.rotation.x = -Math.PI/2;
   mark.position.y = -0.06;
+  mark.receiveShadow = true;
   scen.add(mark);
 }
 
@@ -138,7 +145,7 @@ function naraKorsning(punkter, x, z, r){
 }
 
 function byggVagar(vagar){
-  const asfalt = [], kant = [], streck = [], trottoar = [];
+  const asfalt = [], kant = [], streck = [], trottoar = [], kantsten = [];
   korsningar = [];
   const kp = korsningspunkter(vagar);
 
@@ -172,6 +179,12 @@ function byggVagar(vagar){
       if(len < 0.3) continue;
 
       band(asfalt, a, b, hb, 0);
+      // Kantsten: ljus rand där asfalten möter trottoaren
+      if(typ.b >= 5){
+        const ex = -dz/len*(hb+0.12), ez = dx/len*(hb+0.12);
+        band(kantsten, {x:a.x+ex, z:a.z+ez}, {x:b.x+ex, z:b.z+ez}, 0.14, -0.005);
+        band(kantsten, {x:a.x-ex, z:a.z-ez}, {x:b.x-ex, z:b.z-ez}, 0.14, -0.005);
+      }
 
       // Ingen målning genom själva korsningen
       const mittX = (a.x+b.x)/2, mittZ = (a.z+b.z)/2;
@@ -210,10 +223,11 @@ function byggVagar(vagar){
                     { p:p[p.length-1], hb, stor, grans, namn, riktning:p[p.length-2] });
   });
 
-  lagg(trottoar, 0x6e6a63, 0);
-  lagg(asfalt,   0x33373c, 0);
-  lagg(kant,     0xcfcdc2, 0);
-  lagg(streck,   0xcfcdc2, 0);
+  texturMesh(trottoar, texturer().trottoar, 2, 0xffffff, 0);
+  lagg(kantsten, 0xa9a69e, 0);
+  texturMesh(asfalt, texturer().asfalt, 6, 0xffffff, 0);
+  lagg(kant,     0xe6e4dc, 0);
+  lagg(streck,   0xe6e4dc, 0);
 }
 
 function lagg(pos, farg, y){
@@ -225,6 +239,7 @@ function lagg(pos, farg, y){
   // vägnätet blir osynligt uppifrån. Det var orsaken till den tomma gräsmattan.
   const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({
     color:farg, side:THREE.DoubleSide }));
+  mesh.receiveShadow = true;
   mesh.position.y = y;
   scen.add(mesh);
 }
@@ -251,30 +266,6 @@ function tolkaFart(tags, standard){
   return (n >= 5 && n <= 130) ? n : standard;
 }
 
-function byggByggnader(byggnader){
-  const grupp = new THREE.Group();
-  const farger = [0x5a5048, 0x6b5d52, 0x4f4a46, 0x6a6258, 0x574f49];
-  byggnader.slice(0, 1800).forEach((b, i) => {
-    const p = b.geometry.map(q => tillMeter(q.lat, q.lon));
-    if(p.length < 4) return;
-    const form = new THREE.Shape();
-    form.moveTo(p[0].x, p[0].z);
-    for(let j = 1; j < p.length; j++) form.lineTo(p[j].x, p[j].z);
-    let h = 9;
-    if(b.tags.height) h = parseFloat(b.tags.height) || 9;
-    else if(b.tags["building:levels"]) h = (parseFloat(b.tags["building:levels"]) || 3) * 3.1;
-    registreraHus(p);
-    let geo;
-    try{ geo = new THREE.ExtrudeGeometry(form, { depth:h, bevelEnabled:false }); }
-    catch(e){ return; }
-    geo.rotateX(Math.PI/2);
-    const mesh = new THREE.Mesh(geo,
-      new THREE.MeshLambertMaterial({ color:farger[i % farger.length] }));
-    mesh.position.y = h;
-    grupp.add(mesh);
-  });
-  scen.add(grupp);
-}
 
 /* ═══ Skyltar ═══ */
 function skyltTextur(typ){

@@ -55,11 +55,15 @@ function sidolage(seg){
 }
 
 /* A1: kollision. Rutnät över husens fotavtryck plus avstånd till trafiken. */
+/* Husen sparas med sin riktiga form, inte bara en omslutande rektangel.
+   Med rektanglar täckte L-formade och snedställda hus vägbanan, och bilen
+   krockade mitt på gatan — det syntes först när proven kördes på riktig
+   kartdata från Enskede och Årsta. */
 function registreraHus(punkter){
   let minX=1e9, maxX=-1e9, minZ=1e9, maxZ=-1e9;
   punkter.forEach(p => { minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x);
                          minZ=Math.min(minZ,p.z); maxZ=Math.max(maxZ,p.z); });
-  const ruta = { minX, maxX, minZ, maxZ };
+  const ruta = { minX, maxX, minZ, maxZ, p:punkter };
   for(let i=Math.floor(minX/RUTA); i<=Math.floor(maxX/RUTA); i++)
     for(let j=Math.floor(minZ/RUTA); j<=Math.floor(maxZ/RUTA); j++){
       const n = i+":"+j;
@@ -68,16 +72,36 @@ function registreraHus(punkter){
     }
 }
 
+function avstandTillKant(x, z, a, b){
+  const dx = b.x - a.x, dz = b.z - a.z, l2 = dx*dx + dz*dz;
+  let t = l2 ? ((x - a.x)*dx + (z - a.z)*dz) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(x - (a.x + t*dx), z - (a.z + t*dz));
+}
+
+/* Sant om punkten ligger i huset eller närmare än marginal till en vägg */
+function traffarHus(x, z, r, marginal){
+  if(x < r.minX - marginal || x > r.maxX + marginal ||
+     z < r.minZ - marginal || z > r.maxZ + marginal) return false;
+  const p = r.p;
+  if(!p) return true;
+  let inne = false;
+  for(let i = 0, j = p.length - 1; i < p.length; j = i++){
+    if(((p[i].z > z) !== (p[j].z > z)) &&
+       x < (p[j].x - p[i].x) * (z - p[i].z) / (p[j].z - p[i].z) + p[i].x) inne = !inne;
+    if(avstandTillKant(x, z, p[j], p[i]) < marginal) return true;
+  }
+  return inne;
+}
+
 function kollision(){
-  // Hus
-  const i = Math.floor(korning.x/RUTA), j = Math.floor(korning.z/RUTA);
-  for(let a=-1; a<=1; a++) for(let b=-1; b<=1; b++){
-    const lista = husrutnat.get((i+a)+":"+(j+b));
+  // Hus — bilens front och bakdel provas, inte bara mittpunkten
+  const fx = Math.sin(korning.kurs) * 1.9, fz = Math.cos(korning.kurs) * 1.9;
+  const punkter = [[korning.x + fx, korning.z + fz], [korning.x - fx, korning.z - fz]];
+  for(const [px, pz] of punkter){
+    const lista = husrutnat.get(Math.floor(px/RUTA) + ":" + Math.floor(pz/RUTA));
     if(!lista) continue;
-    for(const r of lista){
-      if(korning.x > r.minX-1.1 && korning.x < r.maxX+1.1 &&
-         korning.z > r.minZ-1.1 && korning.z < r.maxZ+1.1) return "hus";
-    }
+    for(const r of lista) if(traffarHus(px, pz, r, 0.5)) return "hus";
   }
   // Trafik
   for(const b of trafik){
@@ -86,11 +110,12 @@ function kollision(){
   return null;
 }
 
-function hanteraKollision(typ){
+/* Bilen flyttas tillbaka till platsen före rörelsen och stannar. Tidigare
+   sköts den 1,6 m bakåt varje bild så länge gasen hölls in, och åkte
+   därför baklänges genom kvarteret. */
+function hanteraKollision(typ, foreX, foreZ){
   const fartVid = Math.abs(korning.fart)*3.6;
-  // Backa ut ur det man körde in i och stanna
-  korning.x -= Math.sin(korning.kurs) * Math.sign(korning.fart) * 1.6;
-  korning.z -= Math.cos(korning.kurs) * Math.sign(korning.fart) * 1.6;
+  korning.x = foreX; korning.z = foreZ;
   korning.fart = 0;
   if(fartVid > 6) anmark(typ === "hus" ? "krockHus" : "krockBil");
 }

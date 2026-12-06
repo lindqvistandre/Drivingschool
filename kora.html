@@ -68,6 +68,9 @@ canvas{display:block}
 .filval{font-size:12px;color:var(--dov);display:flex;gap:8px;align-items:center;
   flex-wrap:wrap;justify-content:center}
 .filval input{font-size:11px;color:var(--dov);max-width:190px}
+.filval select{background:var(--panel);color:var(--vit);border:1px solid var(--linje);
+  border-radius:4px;padding:4px 7px;font:inherit;font-size:12px}
+.installningar{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
 
 /* ── Överlägg under körning ───────────────────────────── */
 .hud{position:fixed;inset:0;z-index:20;pointer-events:none}
@@ -234,7 +237,16 @@ canvas{display:block}
   </div>
   <div class="matare"><i id="framdrift"></i></div>
   <div class="logg" id="logg">Välj område och tryck Bygg världen.</div>
-  <label class="filval"><input type="checkbox" id="trafikval"> Trafik (experimentellt)</label>
+  <div class="installningar">
+    <label class="filval">Grafik
+      <select id="grafikval">
+        <option value="hog">Hög</option>
+        <option value="mellan">Mellan</option>
+        <option value="lag">Låg — snabbast</option>
+      </select>
+    </label>
+    <label class="filval"><input type="checkbox" id="trafikval"> Trafik (experimentellt)</label>
+  </div>
   <label class="filval">Sparad .json? <input type="file" id="fil" accept=".json,application/json"></label>
 </div>
 
@@ -320,6 +332,7 @@ canvas{display:block}
 <script src="js/tillstand.js"></script>
 <script src="js/natet.js"></script>
 <script src="js/varld.js"></script>
+<script src="js/grafik.js"></script>
 <script src="js/graf.js"></script>
 <script src="js/bil.js"></script>
 <script src="js/bedomning.js"></script>

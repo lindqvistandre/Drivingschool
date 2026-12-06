@@ -1,4 +1,12 @@
 /* ═══ Start ═══ */
+function byggGrafikval(){
+  const v = $("grafikval");
+  v.value = grafikniva();
+  v.addEventListener("change", () => {
+    try{ localStorage.setItem("korkort-grafik", v.value); }catch(e){}
+  });
+}
+
 function byggValj(){
   const box = $("valj");
   OMRADEN.forEach((o, i) => {
@@ -116,7 +124,8 @@ function initScen(){
 
   kamera = new THREE.PerspectiveCamera(62, innerWidth/innerHeight, 0.5, 1800);
   renderare = new THREE.WebGLRenderer({ antialias:true });
-  renderare.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const niva = grafikniva();
+  renderare.setPixelRatio(Math.min(devicePixelRatio, niva === "hog" ? 2 : niva === "mellan" ? 1.5 : 1));
   renderare.setSize(innerWidth, innerHeight);
   document.body.appendChild(renderare.domElement);
 
@@ -131,7 +140,8 @@ function initScen(){
   scen.add(new THREE.HemisphereLight(0xcfe0f0, 0x4a5240, 0.85));
   const sol = new THREE.DirectionalLight(0xfff1d8, 0.95);
   sol.position.set(160, 240, 110);
-  scen.add(sol);
+  scen.add(sol); scen.add(sol.target);
+  stallInSkuggor(renderare, sol);
   const mot = new THREE.DirectionalLight(0x9fb4c8, 0.3);
   mot.position.set(-140, 90, -120);
   scen.add(mot);
@@ -151,3 +161,4 @@ function animera(){
 }
 
 byggValj();
+byggGrafikval();
