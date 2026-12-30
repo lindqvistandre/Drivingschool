@@ -29,27 +29,39 @@ dubbelklickar på `index.html` utan webbserver.
 **Snabbstart:** öppna `https://lindqvistandre.github.io/Drivingschool/kora.html`,
 välj **Farsta + Hökarängen**, välj läge och tryck **Bygg världen**.
 
-**Lägen**
+**Så kör du:** bilen går alltid i höger körfält. **W/▲** gas, **S/▼**
+broms, **A/D** eller **◀ V / H ▶** väljer håll i nästa korsning (och
+blinkar). Utan val kör bilen rakt fram; finns inget rakt fram stannar den
+och väntar på ditt val. **F** eller *Helskärm* ger helskärm.
 
-| Läge | Vad du gör |
-|---|---|
-| Fri körning | Kör var du vill. Frågor dyker upp på platser där de hör hemma. |
-| Hitta | Du får en gata att köra till, med pil, avstånd och minikarta. |
-| Minne | Samma mål — men utan karta och pil. Så lär du dig gatorna utantill. |
+**Det du ser medan du kör**
+- *Framför dig* — de närmaste vägmärkena längs din väg, med avstånd och
+  vad du ska tänka på.
+- *Korsning om … m* — vägarna ut med gatunamn, vem som har företräde,
+  förbjudna håll (enkelriktat) och övergångsställen efter svängen.
+- *Skyltbok* — alla märken i området och hur många du har passerat.
 
-**Skyltar och regler i världen:** hastighetsgränser, väjningsplikt med
-hajtänder, rondeller (D3 + väjningsplikt), enkelriktat (C2 i fel ände),
-övergångsställen med zebra, trafiksignaler. Skyltarna står till höger och
-vänder framsidan mot trafiken. Bedömningen ger anmärkning för fortkörning,
-fel sida, kört mot enkelriktat, ej väjt, ej blinkat, rött ljus, krock m.m.
+**Lägen:** Fri körning · Hitta dit (gata att köra till, med karta) ·
+Minnesläge (samma mål, ingen karta).
+
+**Vägmärkena kommer från tre källor**, och appen visar vilken:
+1. *Mapillary* — märken som setts i gatubilder och placerats ut. Verkliga.
+2. *OpenStreetMap* — övergångsställen, signaler och kartlagda märken.
+3. *Härledda* — gissade ur vägnätet (t.ex. väjningsplikt från mindre gata).
+   Visas streckade. Ersätts av Mapillary-data när den finns.
+
+**Slå på Mapillary-märkena:** skapa en *client token* på
+mapillary.com/dashboard/developers, lägg den i GitHub under
+*Settings → Secrets and variables → Actions* som `MAPILLARY_TOKEN`, och kör
+*Actions → Hämta kartdata → Run workflow*. Då skapas `data/skyltar-*.json`.
 
 **Kartdata** hämtas av GitHub Actions (`.github/workflows/kartdata.yml` →
 `verktyg/hamta_kartdata.py`) till `data/*.json`, så appen behöver inte fråga
 Overpass. Kör workflowen för hand under *Actions* om du lägger till ett område.
 
 **Kodstruktur:** `kora.html` (bara markup/CSS) laddar `js/tillstand.js`,
-`natet.js`, `varld.js`, `grafik.js`, `graf.js`, `bil.js`, `bedomning.js`,
-`navigering.js`, `slinga.js`, `fragor.js`, `start.js` — i den ordningen.
+`skyltbok.js`, `natet.js`, `varld.js`, `grafik.js`, `graf.js`, `bil.js`,
+`bedomning.js`, `navigering.js`, `rals.js`, `slinga.js`, `fragor.js`, `start.js` — i den ordningen.
 
 **Innan varje push:** `sh kolla.sh`. Den kör statisk kontroll, regressionsprov
 och integrationsprov som bygger världen av varje datafil och kör bilen. Är

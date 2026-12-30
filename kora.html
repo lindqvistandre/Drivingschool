@@ -244,6 +244,52 @@ canvas{display:block}
 .samknappar{display:flex;gap:8px;margin-top:18px}
 .samknappar .knapp{flex:1}
 
+/* ── Vägmärken framför och nästa korsning ───────────────── */
+.framfor{display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.fskylt{display:flex;gap:8px;align-items:center;background:rgba(25,28,32,.86);
+  border:1px solid var(--linje);border-radius:6px;padding:5px 9px 5px 5px}
+.fskylt img{width:38px;height:38px;flex:0 0 38px}
+.fskylt b{display:block;font-size:13px;line-height:1.2}
+.fskylt span{display:block;font-family:var(--mono);font-size:10px;color:var(--gul);margin-top:1px}
+.fskylt em{display:block;font-style:normal;font-size:11px;color:var(--dov);line-height:1.3;margin-top:2px}
+.fskylt--gissad{opacity:.82;border-style:dashed}
+.ftom{font-family:var(--mono);font-size:10px;color:var(--dov);background:rgba(25,28,32,.7);
+  border-radius:4px;padding:4px 8px}
+.korsning{background:rgba(25,28,32,.9);border:1px solid var(--linje);border-left:3px solid var(--gul);
+  border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:5px}
+.korsning[data-vantar="true"]{border-left-color:var(--rod);animation:puls 1s infinite alternate}
+@keyframes puls{to{background:rgba(120,20,30,.9)}}
+.korsning>b{font-family:var(--display);font-size:15px;letter-spacing:.04em}
+.kforetrade{font-size:12px;line-height:1.35;color:var(--vit)}
+.kvag{display:flex;gap:7px;align-items:flex-start;font-size:12px}
+.kvag i{font-style:normal;font-family:var(--display);font-size:18px;width:18px;color:var(--gul)}
+.kvag b{display:block;font-size:12.5px}
+.kvag span{display:block;color:var(--dov);font-size:11px;line-height:1.3}
+.kvag--vald{background:rgba(255,217,74,.12);border-radius:4px}
+.kvag--nej i,.kvag--nej b{color:#ff6b7d;text-decoration:line-through}
+.valknapp{width:auto;min-width:68px;padding:0 10px;font-size:15px}
+@media (max-width:520px){
+  .info{max-width:calc(100vw - 150px)}
+  #spara{display:none}
+  .fskylt em{display:none}
+  .fskylt img{width:30px;height:30px;flex-basis:30px}
+  .kvag span{display:none}
+}
+/* ── Skyltboken ───────────────────────────────────────── */
+.bok{position:fixed;inset:0;z-index:58;background:rgba(14,16,19,.9);pointer-events:auto;
+  opacity:0;visibility:hidden;transition:opacity .2s ease;display:grid;place-items:center;padding:14px}
+.bok[data-pa="true"]{opacity:1;visibility:visible}
+.bokkort{background:var(--asfalt);border:1px solid var(--linje);border-top:3px solid var(--gul);
+  border-radius:6px;padding:18px;width:min(640px,96vw);max-height:88dvh;overflow-y:auto}
+.bokkort h2{font-family:var(--display);font-size:24px;letter-spacing:.06em;text-transform:uppercase;margin:0}
+.bokrad{display:flex;gap:12px;padding:11px 0;border-top:1px solid var(--linje)}
+.bokrad img{width:56px;height:56px;flex:0 0 56px}
+.bokrad div{position:relative;flex:1;padding-bottom:6px}
+.bokrad b{display:block;font-size:14.5px}
+.bokrad span{display:block;font-size:13px;line-height:1.45;margin-top:3px}
+.bokrad em{display:block;font-style:normal;font-size:12.5px;color:var(--gul);margin-top:4px;line-height:1.4}
+.bokrad small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--dov);margin-top:5px}
+.bokrad i{position:absolute;left:0;bottom:0;height:3px;background:var(--gron);border-radius:2px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -251,12 +297,13 @@ canvas{display:block}
 
 <div class="start" id="start">
   <div class="triangel"></div>
-  <h1>Körvärlden<small>Söderort · byggd av OpenStreetMap</small></h1>
-  <p>Världen byggs av riktiga vägdata. Gator, hastighetsgränser, väjningsplikter och
-     övergångsställen kommer från kartan — inte från foton. Därför finns inga luckor.</p>
+  <h1>Körvärlden<small>Söderort · lär dig gatorna och vägmärkena</small></h1>
+  <p>Kör på riktiga gator i ditt eget körfält. Du väljer fart och håll i korsningarna —
+     appen visar vilka vägmärken som kommer och vad du ska tänka på. Varje märke du
+     passerar hamnar i din skyltbok.</p>
   <div class="valj" id="valj"></div>
   <div class="lagen" role="group" aria-label="Övningsläge">
-    <button class="lage" data-lage="fri" aria-pressed="true"><b>Fri körning</b><span>Kör var du vill, med frågor på vägen</span></button>
+    <button class="lage" data-lage="fri" aria-pressed="true"><b>Fri körning</b><span>Kör var du vill och samla vägmärken</span></button>
     <button class="lage" data-lage="hitta" aria-pressed="false"><b>Hitta dit</b><span>Vägbeskrivning med gatunamn</span></button>
     <button class="lage" data-lage="minne" aria-pressed="false"><b>Minnesläge</b><span>Ingen karta, ingen hjälp</span></button>
   </div>
@@ -292,15 +339,16 @@ canvas{display:block}
       </div>
     </div>
     <div class="bricka gata" id="gata">—</div>
+    <div class="korsning" id="korsning" hidden></div>
+    <div class="framfor" id="framfor"></div>
     <div class="bricka rakning" id="anmbricka">Anm <b id="anmrakning">0</b> ·
       Rätt <b id="rattrakning">0</b>/<b id="fragerakning">0</b></div>
     <div class="bricka anmtext" id="anm" data-pa="false">—</div>
-    <div class="bricka varning" id="utanfor" hidden>
-      <span>Utanför vägbanan</span><button type="button" id="tillbaka">Tillbaka</button>
-    </div>
   </div>
 
   <div class="atgarder">
+    <button class="hknapp" id="oppnabok">Skyltbok</button>
+    <button class="hknapp" id="helskarmknapp">Helskärm</button>
     <button class="hknapp" id="avsluta">Avsluta pass</button>
     <button class="hknapp" id="spara">Spara världen</button>
     <button class="hknapp" id="byt">Byt område</button>
@@ -318,8 +366,8 @@ canvas{display:block}
 
   <div class="tangenthjalp">
     <b>W</b> gas &nbsp; <b>S</b> broms<br>
-    <b>A</b> <b>D</b> styr &nbsp; <b>Q</b> <b>E</b> blinkers<br>
-    <b>Mellanslag</b> handbroms &nbsp; <b>R</b> återställ
+    <b>A</b> <b>D</b> vänster/höger i nästa korsning<br>
+    <b>F</b> helskärm &nbsp; <b>R</b> börja om
   </div>
 
   <div class="styrning">
@@ -329,8 +377,8 @@ canvas{display:block}
         <div class="blinkknapp" id="blink-h">▶</div>
       </div>
       <div class="par">
-        <div class="pedal" id="p-vanster">◀</div>
-        <div class="pedal" id="p-hoger">▶</div>
+        <div class="pedal valknapp" id="p-vanster">◀ V</div>
+        <div class="pedal valknapp" id="p-hoger">H ▶</div>
       </div>
     </div>
     <div class="sida">
@@ -355,6 +403,14 @@ canvas{display:block}
   </div>
 </div>
 
+<div class="bok" id="skyltbok" data-pa="false">
+  <div class="bokkort">
+    <h2>Skyltboken</h2>
+    <p class="samrubrik" id="bok-rubrik">—</p>
+    <div id="bok-lista"></div>
+    <button class="knapp knapp--gul" id="bok-stang" style="width:100%;margin-top:14px">Kör vidare</button>
+  </div>
+</div>
 <div class="sam" id="sammanfattning" data-pa="false">
   <div class="samkort">
     <h2>Körpasset</h2>
@@ -370,6 +426,7 @@ canvas{display:block}
 <script src="fragebank.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/tillstand.js"></script>
+<script src="js/skyltbok.js"></script>
 <script src="js/natet.js"></script>
 <script src="js/varld.js"></script>
 <script src="js/grafik.js"></script>
@@ -377,6 +434,7 @@ canvas{display:block}
 <script src="js/bil.js"></script>
 <script src="js/bedomning.js"></script>
 <script src="js/navigering.js"></script>
+<script src="js/rals.js"></script>
 <script src="js/slinga.js"></script>
 <script src="js/fragor.js"></script>
 <script src="js/start.js"></script>

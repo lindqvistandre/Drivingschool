@@ -71,7 +71,7 @@ Legend: **[ ]** ej påbörjad · **[~]** påbörjad · **[x]** klar och pushad
   alltid vrida sig mot kameran. Grå baksida syns från andra hållet.
 - [x] **F2. Väjningsplikt** vid utfart från mindre väg mot större, med
   hajtänder i höger körfält. Rondellinfarter får väjningsplikt + D3-skylt.
-- [x] **F3. Enkelriktat:** C2 "förbud mot infart" i fel ände, ingen mittlinje,
+- [x] **F3. Enkelriktat:** C1 "förbud mot infart med fordon" i fel ände, ingen mittlinje,
   anmärkning om du kör mot färdriktningen.
 - [x] **F4. Övergångsställen** målas som zebra med B-skylt på båda sidor.
 - [x] **F5. Hastighetsskyltar** vid infart på gata med annan gräns.
@@ -81,6 +81,30 @@ Legend: **[ ]** ej påbörjad · **[~]** påbörjad · **[x]** klar och pushad
   nästan helt i Söderort, behöver kompletteras för hand eller från NVDB.
 - [ ] **F8. Gående och cyklister** vid övergångsställen.
 - [ ] **F9. Bil och skyltar som 3D-modeller (Blender → GLB)**.
+
+## G. Omgörningen: räls och vägmärken (nyårsafton 2026)
+
+- [x] **G1. Bilen går på räls i sitt körfält.** Det går inte att köra av
+  vägen, in i mötande körfält eller mot enkelriktat. Föraren väljer fart
+  och håll (vänster/höger) i nästa korsning. Står vägen i T och inget
+  håll är valt bromsar bilen in och väntar.
+- [x] **G2. "Framför dig"-panel:** de närmaste vägmärkena längs din väg,
+  med avstånd och vad du ska tänka på. Härledda märken visas streckade.
+- [x] **G3. Korsningspanel:** vägarna ut med gatunamn, vem som har
+  företräde (stopplikt, väjningsplikt, cirkulationsplats, signal,
+  huvudled eller högerregeln), förbjudna håll och övergångsställen efter
+  svängen.
+- [x] **G4. Skyltboken:** alla märken i området med kod, betydelse och
+  "tänk på", och hur många du har passerat. Sparas per område.
+- [x] **G5. Verkliga vägmärken från Mapillary** (`verktyg/hamta_skyltar.py`,
+  körs i workflowen). Kräver repo-secret `MAPILLARY_TOKEN`. När de finns
+  ersätter de gissade väjnings- och hastighetsmärken.
+- [x] **G6. Helskärm** (knapp eller F).
+- [ ] **G7. Lägg in MAPILLARY_TOKEN och kör workflowen** — görs av André.
+- [ ] **G8. Stockholms stads lokala trafikföreskrifter** (huvudled,
+  svängförbud, busshållplatser) via openstreetgs.stockholm.se — kräver
+  gratis API-nyckel.
+- [ ] **G9. Tilläggstavlor** (T-tavlor) under märkena.
 
 ## Gjort i denna omgång
 

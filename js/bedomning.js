@@ -20,7 +20,8 @@ const REGLER = {
   rondell:      { text:"Fel håll i cirkulationsplatsen — kör motsols",
                   regel:"Trafikförordningen 3 kap. 13 §" },
   stopplikt:    { text:"Du stannade inte helt vid stopplikt",
-                  regel:"Trafikförordningen 3 kap. 19 §" }
+                  regel:"Trafikförordningen 3 kap. 19 §" },
+  svangfart:    { text:"För hög fart i svängen — sänk farten före korsningen", regel:"" }
 };
 
 function anmark(typ){

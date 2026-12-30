@@ -159,10 +159,11 @@ function korVarld(namn, element, omrade){
   const stilla = iApp("korning.fart");
   const efterBroms = iApp(`({ x:korning.x, z:korning.z, fart:korning.fart,
       ut:utanforVag, anm:anmarkningar.map(a => a.typ) })`);
-  /* Släpp bromsen och tryck igen: nu ska bilen backa, men sakta */
+  /* Släpp bromsen och tryck igen: bilen ska inte backa — på rälsen
+     finns ingen back, och ingen kan backa ut i mötande körfält */
   for(let i = 0; i < 10; i++) iApp("uppdatera(1/60)");
   iApp(`tangent["s"] = true;`);
-  for(let i = 0; i < 240; i++) iApp("uppdatera(1/60)");
+  for(let i = 0; i < 120; i++) iApp("uppdatera(1/60)");
   const back = iApp("korning.fart");
   iApp(`tangent["s"] = false; korning.fart = 0;`);
 
@@ -171,8 +172,7 @@ function korVarld(namn, element, omrade){
   ok(strack > 8, "bilen rör sig framåt", strack.toFixed(1) + " m");
   ok(Math.abs(stilla) < 0.05, "bromsen stannar bilen och håller den stilla",
      (stilla*3.6).toFixed(1) + " km/h");
-  ok(back < -0.5 && back >= -2.81, "nytt tryck på bromsen backar, högst 10 km/h",
-     (back*3.6).toFixed(1) + " km/h");
+  ok(back === 0, "bromsen backar aldrig bilen", (back*3.6).toFixed(1) + " km/h");
   const riktning = Math.atan2(efter.x - start.x, efter.z - start.z);
   const avvik = Math.abs(((riktning - start.kurs) * 180/Math.PI + 540) % 360 - 180);
   ok(avvik < 15, "bilen rör sig åt det håll den pekar", avvik.toFixed(1) + "°");
@@ -208,24 +208,82 @@ function korVarld(namn, element, omrade){
   ok(iApp("!!navMal"), "ett nytt mål väljs direkt efteråt", iApp("navMal && navMal.namn"));
   iApp(`sattNavLage("fri");`);
 
-  /* Kör mot färdriktningen på fel sida: ska ge anmärkning */
-  iApp(`anmarkningar = []; senasteAnmarkning = {};`);
-  const testSeg = iApp(`vagsegment.find(s => !s.enkel && s.halvbredd >= 2.6 &&
-      Math.hypot(s.bx-s.ax, s.bz-s.az) > 60) || null`);
-  if(testSeg){
-    global.__seg = testSeg;
-    iApp(`
-      { const s = __seg, dx = s.bx-s.ax, dz = s.bz-s.az, l = Math.hypot(dx,dz);
-        const ux = dx/l, uz = dz/l, r = hogerOm(ux, uz);
-        // Vänster körfält, i segmentets riktning
-        korning.x = s.ax + ux*10 - r.x*s.halvbredd/2;
-        korning.z = s.az + uz*10 - r.z*s.halvbredd/2;
-        korning.kurs = Math.atan2(ux, uz); korning.fart = 8; korning.ratt = 0; }
-    `);
-    for(let i = 0; i < 150; i++) iApp("korning.fart = 8; uppdatera(1/60)");
-    ok(iApp(`anmarkningar.some(a => a.typ === "felSida")`),
-       "körning i vänster körfält ger anmärkningen Fel sida");
+  /* Rälsen: kör i tre minuter med slumpade val i korsningarna.
+     Bilen ska aldrig lämna vägbanan, aldrig ligga i vänster körfält på
+     en dubbelriktad gata och aldrig köra mot enkelriktat. */
+  iApp(`aterstall(); anmarkningar = []; senasteAnmarkning = {}; seddaSkyltar = new Set();`);
+  const r = iApp(`(() => {
+    let utanfor = 0, vanster = 0, motEnkel = 0, rutor = 0, korsningar = 0, valda = 0,
+        svangt = 0, framforFel = 0, maxFram = 0, stod = 0, meter = 0, narmast = 0;
+    let slump = 7;
+    const nasta = () => (slump = (slump * 16807) % 2147483647) / 2147483647;
+    let forraFran = rals.fran;
+    for(let i = 0; i < 180*30; i++){
+      tangent["w"] = korning.fart < 9;
+      if(i % 30 === 0){
+        const k = nastaKorsning(60);
+        if(k && !k.atervand && svangval === 0 && nasta() < 0.6){ valjSvang(nasta() < 0.5 ? -1 : 1); valda++; }
+      }
+      if(vantarVal && korning.fart === 0){ stod++; valjSvang(nasta() < 0.5 ? -1 : 1); }
+      const x0 = korning.x, z0 = korning.z;
+      uppdatera(1/30);
+      meter += Math.hypot(korning.x - x0, korning.z - z0);
+      if(rals.fran !== forraFran){ korsningar++; forraFran = rals.fran; }
+      if(i % 10) continue;
+      rutor++;
+      const s = rals.kant.seg;
+      if(avstandTillSegment(korning.x, korning.z, s) > s.halvbredd + 0.3) utanfor++;
+      const dx = rals.kant.till.x - rals.fran.x, dz = rals.kant.till.z - rals.fran.z;
+      const l = Math.hypot(dx, dz) || 1, h = hogerOm(dx/l, dz/l);
+      const sida = (korning.x - rals.fran.x)*h.x + (korning.z - rals.fran.z)*h.z;
+      if(!s.enkel && sida < 0.3) vanster++;
+      if(!rals.kant.tillaten) motEnkel++;
+      {
+        try{ const f = skyltarFramfor(220); maxFram = Math.max(maxFram, f.length);
+          if(f.some(q => q.avstand < 12)) narmast++; ritaFramfor(); }
+        catch(e){ framforFel++; }
+      }
+    }
+    tangent["w"] = false;
+    return { utanfor, vanster, motEnkel, rutor, korsningar, valda, framforFel, maxFram,
+             stod, meter:Math.round(meter), sedda:seddaSkyltar.size, narmast,
+             anm:anmarkningar.map(a => a.typ) };
+  })()`);
+  ok(r.meter > 300, "bilen kör vidare genom vägnätet", r.meter + " m, " + r.korsningar + " noder");
+  ok(r.utanfor === 0, "bilen lämnar aldrig vägbanan", r.utanfor + " av " + r.rutor);
+  ok(r.vanster === 0, "bilen ligger alltid i höger körfält", r.vanster + " av " + r.rutor);
+  ok(r.motEnkel === 0, "bilen kör aldrig mot enkelriktat", r.motEnkel);
+  ok(r.framforFel === 0, "vägmärken framför räknas utan fel", "som mest " + r.maxFram + " i listan");
+  ok(!r.anm.some(a => ["felSida","motEnkel","utanfor","krockHus"].includes(a)),
+     "inga anmärkningar som inte längre går att få", r.anm.join(", ") || "inga");
+  if(namn !== "Övningsområdet")
+    ok(r.narmast === 0 || r.sedda > 0, "passerade vägmärken hamnar i skyltboken",
+       r.sedda + " sedda, " + r.narmast + " gånger nära ett märke");
+
+  /* Vänster i nästa korsning: bilen svänger faktiskt åt vänster */
+  const sv = iApp(`(() => {
+    for(let forsok = 0; forsok < 30; forsok++){
+      const s = vagsegment[(forsok * 97) % vagsegment.length];
+      if(!startRals(s)) continue;
+      const k = nastaKorsning(300);
+      if(!k || k.atervand) continue;
+      const v = k.alla.find(a => a.tillaten && a.klass === -1);
+      if(!v) continue;
+      valjSvang(-1);
+      const fore = Math.atan2(k.inUx, k.inUz);
+      let n = 0;
+      while(rals.fran !== k.nod && n++ < 4000){ korning.fart = 8; uppdateraRals(1/30, true, false); }
+      const efter = Math.atan2(rals.kant.till.x - k.nod.x, rals.kant.till.z - k.nod.z);
+      return { svang: svang(Math.sin(fore), Math.cos(fore), Math.sin(efter), Math.cos(efter)),
+               val: svangval, kant: rals.kant === v.kant };
+    }
+    return null;
+  })()`);
+  if(sv){
+    ok(sv.svang < -0.5 && sv.kant, "Vänster i nästa korsning svänger vänster", (sv.svang*180/Math.PI).toFixed(0) + "°");
+    ok(sv.val === 0, "valet nollställs efter korsningen");
   }
+  iApp(`aterstall();`);
 }
 
 /* 1. Övningsområdet — finns alltid */

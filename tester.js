@@ -29,11 +29,14 @@ const nara = (v, f, tol, text) =>
 require("./miljo.js").stall(global, APP.katalog);
 
 /* ── Ladda den riktiga koden och plocka ut funktionerna ────── */
-const EXPORT = ["svangvinkel","svangtext","kortasteVag","vaglangd","byggInstruktioner","storstaKomponent","kompassgrader","startlage","valjStart","hogerOm","arEnkelriktad","tillbakaTillVag","datafilnamn","bedomStopplikt","forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
+const EXPORT = ["svangvinkel","svangtext","kortasteVag","vaglangd","byggInstruktioner","storstaKomponent","kompassgrader","startlage","valjStart","hogerOm","arEnkelriktad","datafilnamn","bedomStopplikt","forNaraAnnanSkylt","korsningspunkter","naraKorsning","riktningsskillnad","avstandTillSegment","narmasteVag",
   "band","platta","byggGraf","nodnyckel","sidolage","kollision","placeraFragor",
   "ovningsomrade","tolkaFart","registreraIRutnat","registreraHus",
-  "trafikSkaBromsa","fraga","bbox","tillMeter"];
-const VARDEN = ["REGLER","VAGTYP","SITUATION","OMRADEN","SERVRAR","TRAFIKANTAL","VADERSTRECK"];
+  "trafikSkaBromsa","fraga","bbox","tillMeter",
+  "mapillaryTillKod","osmTillKod","skyltNamn","skyltCanvas","svang","klass","valjUtfart",
+  "utfarter","arKorsning","valjSvang","startRals","uppdateraRals","framtidaVag",
+  "skyltarFramfor","nastaKorsning","korsningsrad","oppnaSkyltbok","markeraSedd"];
+const VARDEN = ["KATALOG","TYP_TILL_KOD","KALLOR","REGLER","VAGTYP","SITUATION","OMRADEN","SERVRAR","TRAFIKANTAL","VADERSTRECK"];
 
 let K;
 try{
@@ -53,7 +56,8 @@ VARDEN.forEach(n => ok(K[n] !== undefined, `${n} finns`));
 
 const MASTE_FINNAS = ["start","valj","bygg","testvarld","diagnos","fil","logg","framdrift",
   "hud","kompassband","kband","gata","anmbricka","anmrakning","rattrakning","fragerakning",
-  "anm","utanfor","tillbaka","avsluta","spara","byt","farttext","granssskylt","inmatning",
+  "anm","korsning","framfor","oppnabok","helskarmknapp","skyltbok","bok-lista","bok-rubrik",
+  "bok-stang","avsluta","spara","byt","farttext","granssskylt","inmatning",
   "p-gas","p-broms","p-vanster","p-hoger","blink-v","blink-h",
   "fragerutan","fr-kategori","fr-text","fr-svar","fr-forklaring","fr-text2","fr-regel",
   "fr-fortsatt","sammanfattning","sam-rubrik","sam-kropp","sam-stang","sam-nollstall"];
@@ -342,8 +346,8 @@ grupp("Kortaste väg följer enkelriktat");
 grupp("hidden-attributet vinner alltid");
 ok(/\[hidden\]\{display:none!important\}/.test(html),
    "global regel gör att hidden alltid döljer — annars syns Utanför-rutan jämt");
-ok(/\$\("utanfor"\)\.hidden\s*=\s*!utanforVag/.test(js),
-   "Utanför-rutan styrs av om bilen verkligen är utanför");
+ok(!/id="utanfor"/.test(html) && !/tillbakaTillVag/.test(js),
+   "Utanför vägbanan finns inte längre — bilen kan inte lämna vägen");
 
 grupp("Skyltar klumpar inte ihop sig");
 K._satt("skyltlista", [{ x:0, z:0 }]);
@@ -376,6 +380,51 @@ grupp("Mobillayouten överlappar inte");
 const fartBotten = +(html.match(/\.fartruta\{[^}]*bottom:calc\(var\(--botten\) \+ (\d+)px\)/) || [,0])[1];
 ok(fartBotten >= 130, "mätartavlan ligger ovanför styrknapparna", fartBotten + " px");
 ok(/\.inmatning\{display:none;/.test(html), "diagnosraden är dold på mobil");
+
+/* ═══ Vägmärken och rälsen ═══ */
+grupp("Skyltboken: koder enligt vägmärkesförordningen");
+const kat = K.KATALOG;
+[["B1","Väjningsplikt"],["B2","Stopplikt"],["B3","Övergångsställe"],["B4","Huvudled"],
+ ["B5","Huvudled upphör"],["C1","Förbud mot infart med fordon"],["C31","Hastighetsbegränsning"],
+ ["D3","Cirkulationsplats"],["E16","Enkelriktad trafik"],["E17","Återvändsväg"],
+ ["E22","Busshållplats"],["A13","Varning för övergångsställe"],["C39","Förbud mot att stanna och parkera fordon"]]
+  .forEach(([k, n]) => ok(kat[k] && kat[k].namn === n, `${k} heter ${n}`, kat[k] && kat[k].namn));
+ok(Object.values(kat).every(k => k.namn && k.betyder && k.tank), "varje märke har namn, betydelse och tänk på");
+ok(Object.values(K.TYP_TILL_KOD).every(k => kat[k]), "alla appens skylttyper finns i katalogen");
+ok(K.TYP_TILL_KOD.infart_forbjuden === "C1", "förbud mot infart är C1, inte C2");
+
+grupp("Mapillary och OSM översätts till svenska koder");
+const mk = v => (K.mapillaryTillKod(v) || {}).kod;
+ok(mk("regulatory--yield--g1") === "B1", "yield → B1");
+ok(mk("regulatory--stop--g1") === "B2", "stop → B2");
+ok(mk("information--pedestrians-crossing--g1") === "B3", "övergångsställe → B3");
+ok(mk("warning--pedestrians-crossing--g4") === "A13", "varning övergångsställe → A13");
+ok(mk("regulatory--priority-road--g4") === "B4", "huvudled → B4");
+ok(mk("regulatory--no-entry--g1") === "C1", "no-entry → C1");
+const fart30 = K.mapillaryTillKod("regulatory--maximum-speed-limit-30--g1") || {};
+ok(fart30.kod === "C31" && fart30.tal === 30, "hastighet 30 → C31 med talet 30", JSON.stringify(fart30));
+ok(mk("regulatory--roundabout--g1") === "D3", "roundabout → D3");
+ok(mk("complementary--distance--g1") === undefined, "tilläggstavlor visas inte som egna märken");
+ok(K.mapillaryTillKod(null) === null, "trasigt värde ger null");
+const o = K.osmTillKod("SE:C31[40]") || {};
+ok(o.kod === "C31" && o.tal === 40, "OSM SE:C31[40] → C31 40 km/h");
+ok((K.osmTillKod("SE:B1;SE:T2") || {}).kod === "B1", "OSM med tilläggstavla → B1");
+ok(K.skyltNamn("C31", 30) === "Hastighetsbegränsning 30 km/h", "namn med hastighet");
+ok(!!K.skyltCanvas("B1"), "märken ritas utan fel");
+
+grupp("Rälsen: höger och vänster i korsningar");
+/* Kör söderut (+z). Höger om söderut är väster (−x). */
+ok(K.svang(0, 1, -1, 0) > 0, "söderut → västerut är en högersväng");
+ok(K.svang(0, 1, 1, 0) < 0, "söderut → österut är en vänstersväng");
+ok(K.klass(0.1) === 0 && K.klass(1.4) === 1 && K.klass(-1.4) === -1, "vinklar klassas rakt/höger/vänster");
+const alt = [{ vinkel:0.05, klass:0, tillaten:true, n:"rakt" },
+             { vinkel:1.5, klass:1, tillaten:true, n:"hoger" },
+             { vinkel:-1.5, klass:-1, tillaten:false, n:"vanster" }];
+ok(K.valjUtfart(alt, 0).n === "rakt", "utan val kör bilen rakt fram");
+ok(K.valjUtfart(alt, 1).n === "hoger", "höger väljer högersvängen");
+ok(K.valjUtfart(alt, -1).n === "rakt", "förbjuden vänstersväng (enkelriktat) väljs aldrig");
+ok(K.valjUtfart([alt[1], { vinkel:-1.5, klass:-1, tillaten:true, n:"v" }], 0) === null,
+   "T-korsning utan val: bilen väntar på att föraren väljer");
 
 /* ── Resultat ── */
 console.log("\n" + "─".repeat(52));

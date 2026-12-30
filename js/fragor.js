@@ -127,7 +127,6 @@ function visaSammanfattning(){
   sparaFramsteg();
 }
 $("avsluta").addEventListener("click", visaSammanfattning);
-$("tillbaka").addEventListener("click", () => tillbakaTillVag());
 
 /* Tillbaka till startmenyn. Scenen rivs så att nästa område byggs rent. */
 $("byt").addEventListener("click", () => {
@@ -143,6 +142,7 @@ $("byt").addEventListener("click", () => {
   navMal = null; navRutt = []; navInstruktioner = []; navKomponent = null;
   trafik = []; grafNoder = new Map(); grafLista = [];
   fragepunkter = []; aktivFraga = null;
+  rals = null; svangval = 0; skyltRutnat = new Map(); senasteFramfor = []; mapillarySkyltar = [];
   $("hud").hidden = true;
   $("fragerutan").dataset.pa = "false";
   $("sammanfattning").dataset.pa = "false";

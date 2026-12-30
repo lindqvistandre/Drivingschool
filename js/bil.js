@@ -32,8 +32,10 @@ addEventListener("keydown", e => {
   if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))
     e.preventDefault();
   if(e.key.toLowerCase() === "r") aterstall();
-  if(e.key.toLowerCase() === "q") blinkers = blinkers === -1 ? 0 : -1;
-  if(e.key.toLowerCase() === "e") blinkers = blinkers ===  1 ? 0 :  1;
+  const k = e.key.toLowerCase();
+  if(!e.repeat && (k === "a" || k === "arrowleft" || k === "q")) valjSvang(-1);
+  if(!e.repeat && (k === "d" || k === "arrowright" || k === "e")) valjSvang(1);
+  if(k === "f") helskarm();
 });
 addEventListener("keyup", e => { tangent[e.key.toLowerCase()] = false; });
 
@@ -73,16 +75,23 @@ function pedal(id, namn){
   ["pointerup","pointercancel","lostpointercapture"].forEach(h =>
     el.addEventListener(h, slapp));
 }
-["blink-v","blink-h"].forEach((id, i) => {
+/* Vänster/höger väljer håll i nästa korsning (och slår på blinkers) */
+[["p-vanster",-1],["p-hoger",1],["blink-v",-1],["blink-h",1]].forEach(([id, v]) => {
   $(id).addEventListener("pointerdown", e => {
     e.preventDefault();
-    const v = i === 0 ? -1 : 1;
-    blinkers = blinkers === v ? 0 : v;
+    valjSvang(v);
     senasteKalla = "pekning";
   });
 });
 pedal("p-gas","gas"); pedal("p-broms","broms");
-pedal("p-vanster","vanster"); pedal("p-hoger","hoger");
+
+function helskarm(){
+  const d = document;
+  try{
+    if(d.fullscreenElement) d.exitFullscreen();
+    else if(d.documentElement.requestFullscreen) d.documentElement.requestFullscreen();
+  }catch(e){}
+}
 
 /* Startplats: ett långt, rakt segment på en namngiven gata nära mitten,
    inte en rondell, i höger körfält och i tillåten färdriktning. Tidigare
@@ -117,31 +126,9 @@ function aterstall(){
   korning.fart = 0; korning.ratt = 0;
   if(!startSegment) startSegment = valjStart();
   if(!startSegment) return;
-  const l = startlage(startSegment);
-  korning.x = l.x; korning.z = l.z; korning.kurs = l.kurs;
-  kurshistorik = []; blinkers = 0;
-}
-
-
-/* Tillbaka till närmaste väg, i höger körfält, åt det håll som ligger
-   närmast bilens nuvarande riktning. Faller tillbaka på startplatsen. */
-function tillbakaTillVag(){
-  const n = narmasteVag(korning.x, korning.z);
-  if(!n.seg || n.avstand > 90){ aterstall(); return; }
-  const s = n.seg;
-  const l = startlage(s);
-  const dx = s.bx - s.ax, dz = s.bz - s.az;
-  const framat = Math.sin(korning.kurs)*dx + Math.cos(korning.kurs)*dz;
-  // Närmaste punkt på segmentet
-  const len2 = dx*dx + dz*dz || 1;
-  const t = Math.max(0, Math.min(1, ((korning.x-s.ax)*dx + (korning.z-s.az)*dz) / len2));
-  const px = s.ax + dx*t, pz = s.az + dz*t;
-  const omvand = framat < 0 && !s.enkel;
-  const ux = (omvand ? -dx : dx) / Math.sqrt(len2), uz = (omvand ? -dz : dz) / Math.sqrt(len2);
-  const r = hogerOm(ux, uz), sido = s.enkel ? 0 : s.halvbredd / 2;
-  korning.x = px + r.x*sido; korning.z = pz + r.z*sido;
-  korning.kurs = Math.atan2(ux, uz);
-  korning.fart = 0; korning.ratt = 0;
-  kurshistorik = []; blinkers = 0;
-  void l;
+  if(!startRals(startSegment)){
+    const l = startlage(startSegment);
+    korning.x = l.x; korning.z = l.z; korning.kurs = l.kurs;
+  }
+  kurshistorik = []; blinkers = 0; svangval = 0;
 }

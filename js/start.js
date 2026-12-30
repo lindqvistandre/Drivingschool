@@ -49,7 +49,9 @@ async function starta(element){
   const noder = byggGraf();
   logg("Vägnät: " + noder + " noder — startar trafik");
   bil = byggBil();
+  startSegment = null;
   aterstall();
+  seddaSkyltar = lasSedda();
   for(let i = 0; i < TRAFIKANTAL; i++){
     const t = nyTrafikbil(korning.x, korning.z);
     if(t) trafik.push(t);
@@ -74,6 +76,10 @@ function lasOmFel(f){
   $("bygg").disabled = false;
   $("testvarld").disabled = false;
 }
+
+$("oppnabok").addEventListener("click", () => oppnaSkyltbok());
+$("bok-stang").addEventListener("click", () => { $("skyltbok").dataset.pa = "false"; });
+$("helskarmknapp").addEventListener("click", () => helskarm());
 
 $("bygg").addEventListener("click", async () => {
   $("bygg").disabled = true; $("testvarld").disabled = true;

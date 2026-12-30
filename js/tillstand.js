@@ -65,6 +65,7 @@ let husrutnat = new Map(), signaler = [];
 let korstrackaM = 0;
 let statistik = {};
 let statistikSkyltar = {}, korsningspunkter_cache = [];
+let mapillarySkyltar = [], seddaSkyltar = new Set();
 
 /* Tecken */
 let blinkers = 0, blinkersVidSvang = false, kurshistorik = [];

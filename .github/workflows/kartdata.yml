@@ -10,6 +10,7 @@ on:
     paths:
       - "js/tillstand.js"
       - "verktyg/hamta_kartdata.py"
+      - "verktyg/hamta_skyltar.py"
       - ".github/workflows/kartdata.yml"
   schedule:
     - cron: "17 3 1 * *"
@@ -32,6 +33,10 @@ jobs:
           python-version: "3.12"
       - name: Hämta från Overpass
         run: python3 verktyg/hamta_kartdata.py
+      - name: Hämta vägmärken från Mapillary
+        env:
+          MAPILLARY_TOKEN: ${{ secrets.MAPILLARY_TOKEN }}
+        run: python3 verktyg/hamta_skyltar.py
       - name: Spara i repot
         run: |
           git config user.name "kartdata-bot"

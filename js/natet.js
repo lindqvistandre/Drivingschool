@@ -49,7 +49,20 @@ function datafilnamn(namn){
 
 /* Förhämtad kartdata i repot. Snabbast och belastar inga externa servrar.
    Saknas filen faller vi tillbaka på cache och sedan Overpass. */
+/* Vägmärken från Mapillary, hämtade av verktyg/hamta_skyltar.py */
+async function hamtaSkyltdata(o){
+  mapillarySkyltar = [];
+  try{
+    const svar = await medTidsgrans("data/skyltar-" + datafilnamn(o.namn), {}, 20000);
+    if(!svar.ok) return 0;
+    const d = await svar.json();
+    mapillarySkyltar = Array.isArray(d.skyltar) ? d.skyltar : [];
+  }catch(e){ mapillarySkyltar = []; }
+  return mapillarySkyltar.length;
+}
+
 async function hamtaForhamtad(o){
+  await hamtaSkyltdata(o);
   try{
     const svar = await medTidsgrans("data/" + datafilnamn(o.namn), {}, 30000);
     if(!svar.ok) return null;
