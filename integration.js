@@ -59,15 +59,17 @@ function rivVarld(){
   `);
 }
 
-function korVarld(namn, element, omrade){
+function korVarld(namn, element, omrade, mly){
   grupp(namn);
   rivVarld();
   global.__element = element;
   global.__omrade = omrade;
+  global.__mly = mly || [];
   let antalVagar = 0;
   try{
     antalVagar = iApp(`(() => {
       valtOmrade = __omrade;
+      mapillarySkyltar = __mly;
       origo = { lat:valtOmrade.lat, lng:valtOmrade.lng };
       initScen();
       const n = byggVarld(__element);
@@ -297,8 +299,17 @@ if(fs.existsSync(dataKat)){
     const fil = pathMod.join(dataKat, iApp(`datafilnamn(${JSON.stringify(o.namn)})`));
     if(!fs.existsSync(fil)) continue;
     const d = JSON.parse(fs.readFileSync(fil, "utf8"));
-    korVarld(`${o.namn} — riktig OSM-data (${d.hamtad}, ${d.elements.length} element)`,
-             d.elements, o);
+    const sfil = pathMod.join(dataKat, "skyltar-" + iApp(`datafilnamn(${JSON.stringify(o.namn)})`));
+    const mly = fs.existsSync(sfil) ? JSON.parse(fs.readFileSync(sfil, "utf8")).skyltar : [];
+    korVarld(`${o.namn} — riktig OSM-data (${d.hamtad}, ${d.elements.length} element, ${mly.length} märken från Mapillary)`,
+             d.elements, o, mly);
+    if(mly.length){
+      const st = iApp("statistikSkyltar");
+      ok(st.mapillary > mly.length * 0.4, "Mapillarys vägmärken ställs ut i världen",
+         st.mapillary + " av " + mly.length);
+      ok(st.vajning === 0 && st.fart === 0, "gissade väjnings- och fartmärken ersätts av verkliga",
+         "väjning " + st.vajning + ", fart " + st.fart);
+    }
   }
 }
 

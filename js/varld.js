@@ -400,7 +400,8 @@ function byggSkyltar(noder){
   verkliga.forEach(v => {
     const p = tillMeter(v.lat, v.lng);
     const n = narmasteVag(p.x, p.z);
-    if(!n.seg || n.avstand > n.seg.halvbredd + 18) return;
+    const banmarke = ["D4","D5","D6","D7"].includes(v.kod);
+    if(!n.seg || n.avstand > n.seg.halvbredd + (banmarke ? 6 : 18)) return;
     const sg = n.seg, dx = sg.bx - sg.ax, dz = sg.bz - sg.az, l = Math.hypot(dx, dz) || 1;
     const ux = dx/l, uz = dz/l, r = hogerOm(ux, uz);
     const t = Math.max(0, Math.min(l, (p.x - sg.ax)*ux + (p.z - sg.az)*uz));

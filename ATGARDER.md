@@ -100,10 +100,11 @@ Legend: **[ ]** ej påbörjad · **[~]** påbörjad · **[x]** klar och pushad
   körs i workflowen). Kräver repo-secret `MAPILLARY_TOKEN`. När de finns
   ersätter de gissade väjnings- och hastighetsmärken.
 - [x] **G6. Helskärm** (knapp eller F).
-- [ ] **G7. Lägg in MAPILLARY_TOKEN och kör workflowen** — görs av André.
+- [x] **G7. MAPILLARY_TOKEN inlagd och hämtad** — 2 087 verkliga vägmärken i Farsta + Hökarängen (sedda 2021 eller senare).
 - [ ] **G8. Stockholms stads lokala trafikföreskrifter** (huvudled,
-  svängförbud, busshållplatser) via openstreetgs.stockholm.se — kräver
-  gratis API-nyckel.
+  svängförbud, busshållplatser). Självregistreringen av API-nyckel på
+  openstreetgs.stockholm.se är borttagen (dec 2026) — fråga Trafikkontoret.
+- [ ] **G10. Vägvisare** (information--general-directions, ~360 st) visas inte än.
 - [ ] **G9. Tilläggstavlor** (T-tavlor) under märkena.
 
 ## Gjort i denna omgång

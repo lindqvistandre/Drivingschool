@@ -21,6 +21,8 @@ from hamta_kartdata import las_omraden, filnamn, ROT  # noqa: E402
 
 API = "https://graph.mapillary.com/map_features"
 RUTA = 0.006           # grader per ruta (0,006² = 0,000036 kvadratgrader)
+KATEGORIER = ("regulatory", "warning", "information")
+SENAST = "2021"        # märken som inte setts sedan dess kan vara borttagna
 
 
 def rutor(o):
@@ -68,8 +70,11 @@ def main(namn):
         for bb in rutor(o):
             for f in hamta_ruta(token, bb):
                 v = f.get("object_value", "")
-                if f["id"] in sett or not v or v.startswith("complementary--") \
-                        or v.startswith("other-sign"):
+                # Bara vägmärken — inte lyktstolpar, brunnar och vägmarkeringar —
+                # och bara sådana som setts de senaste åren.
+                if f["id"] in sett or v.split("--")[0] not in KATEGORIER:
+                    continue
+                if (f.get("last_seen_at") or "9999")[:4] < SENAST:
                     continue
                 sett.add(f["id"])
                 lng, lat = f["geometry"]["coordinates"]

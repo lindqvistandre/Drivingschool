@@ -11,6 +11,13 @@ const KATALOG = {
   A9: { namn:"Varning för farthinder", grupp:"Varningsmärke",
         betyder:"Ett farthinder kommer längre fram.",
         tank:"Sänk farten innan du når hindret." },
+  A5: { namn:"Varning för avsmalnande väg", grupp:"Varningsmärke",
+        betyder:"Vägen blir smalare längre fram.", tank:"Sänk farten och var beredd att släppa fram mötande." },
+  A20:{ namn:"Varning för vägarbete", grupp:"Varningsmärke",
+        betyder:"Vägarbete längre fram.", tank:"Sänk farten och se upp för arbetare och avstängningar." },
+  A40:{ namn:"Varning för annan fara", grupp:"Varningsmärke",
+        betyder:"Varnar för en fara som inte har ett eget märke. Tilläggstavlan säger vilken.",
+        tank:"Läs tilläggstavlan och sänk farten." },
   A:  { namn:"Varningsmärke", grupp:"Varningsmärke",
         betyder:"Varnar för en fara längre fram på vägen.",
         tank:"Sänk farten och var beredd på det märket varnar för." },
@@ -32,6 +39,12 @@ const KATALOG = {
   C1: { namn:"Förbud mot infart med fordon", grupp:"Förbudsmärke",
         betyder:"Du får inte köra in här. Står ofta där en enkelriktad gata slutar.",
         tank:"Välj en annan väg." },
+  C7: { namn:"Förbud mot tung lastbil", grupp:"Förbudsmärke",
+        betyder:"Tunga lastbilar får inte köra här.", tank:"Gäller inte personbil." },
+  C17:{ namn:"Begränsad fordonshöjd", grupp:"Förbudsmärke",
+        betyder:"Fordon som är högre än angivet får inte köra här.", tank:"Tänk på det med takbox eller släp." },
+  C20:{ namn:"Begränsad bruttovikt på fordon", grupp:"Förbudsmärke",
+        betyder:"Fordon som väger mer än angivet får inte köra här.", tank:"Gäller sällan en vanlig personbil." },
   C25:{ namn:"Förbud mot sväng i korsning", grupp:"Förbudsmärke",
         betyder:"Du får inte svänga åt det håll pilen visar i nästa korsning.",
         tank:"Välj ett annat håll i korsningen." },
@@ -48,12 +61,33 @@ const KATALOG = {
         tank:"Leta parkering på annat ställe." },
   C39:{ namn:"Förbud mot att stanna och parkera fordon", grupp:"Förbudsmärke",
         betyder:"Du får varken stanna eller parkera här.", tank:"Stanna inte ens kort." },
+  D1: { namn:"Påbjuden körriktning", grupp:"Påbudsmärke",
+        betyder:"Du måste köra åt det håll pilen visar.", tank:"Välj det håll pilen visar i korsningen." },
   D2: { namn:"Påbjuden körbana", grupp:"Påbudsmärke",
         betyder:"Du ska köra på den sida om märket som pilen visar.",
         tank:"Håll dig på pilens sida — ofta vid en refug." },
   D3: { namn:"Cirkulationsplats", grupp:"Påbudsmärke",
         betyder:"Cirkulationsplats. Trafiken kör moturs runt mitten.",
         tank:"Vid infarten finns oftast väjningsplikt — släpp fram dem som redan kör runt. Blinka höger innan du kör ut." },
+  D4: { namn:"Påbjuden cykelbana", grupp:"Påbudsmärke",
+        betyder:"Banan är till för cyklister.", tank:"Bilar får inte köra här. Se upp för cyklister där banan korsar." },
+  D5: { namn:"Påbjuden gångbana", grupp:"Påbudsmärke",
+        betyder:"Banan är till för gående.", tank:"Bilar får inte köra här." },
+  D6: { namn:"Påbjuden gång- och cykelbana", grupp:"Påbudsmärke",
+        betyder:"Gående och cyklister delar banan.", tank:"Bilar får inte köra här. Se upp där banan korsar gatan." },
+  D7: { namn:"Påbjudna gång- och cykelbanor", grupp:"Påbudsmärke",
+        betyder:"Gående och cyklister har var sin del av banan.", tank:"Bilar får inte köra här." },
+  D10:{ namn:"Påbjudet körfält eller körbana för fordon i linjetrafik m.fl.", grupp:"Påbudsmärke",
+        betyder:"Körfältet är till för bussar (och fordon som anges på tilläggstavla).",
+        tank:"Kör inte i bussfilen med bil." },
+  D11:{ namn:"Slut på påbjuden bana, körfält, väg eller led", grupp:"Påbudsmärke",
+        betyder:"Det särskilda körfältet eller banan tar slut.", tank:"Se upp för fordon som byter körfält." },
+  E1: { namn:"Motorväg", grupp:"Anvisningsmärke",
+        betyder:"Motorvägen börjar.", tank:"Du får inte stanna eller vända. Fordon som inte kan köra minst 40 km/h får inte köras här." },
+  E2: { namn:"Motorväg upphör", grupp:"Anvisningsmärke",
+        betyder:"Motorvägen tar slut.", tank:"Räkna med lägre hastighet och korsningar." },
+  E13:{ namn:"Rekommenderad högsta hastighet", grupp:"Anvisningsmärke",
+        betyder:"Rekommenderad fart, till exempel i en kurva.", tank:"Det är ett råd, men ofta en klok fart." },
   E16:{ namn:"Enkelriktad trafik", grupp:"Anvisningsmärke",
         betyder:"Trafik får bara köras i pilens riktning.",
         tank:"Lägg dig till höger. Vid sväng till vänster får du lägga dig vid vänsterkanten." },
@@ -108,7 +142,26 @@ function mapillaryTillKod(v){
   if(n === "no-right-turn" || n === "no-turn-right") return { kod:"C25", riktning:1 };
   if(n === "no-u-turn") return { kod:"C26" };
   if(n === "no-overtaking") return { kod:"C27" };
-  if(n === "road-bump" || n === "speed-bump") return { kod:"A9" };
+  if((n === "road-bump" || n === "speed-bump") && kat === "warning") return { kod:"A9" };
+  if(n === "roadworks" && kat === "warning") return { kod:"A20" };
+  if(n === "other-danger") return { kod:"A40" };
+  if(n.startsWith("road-narrows") && kat === "warning") return { kod:"A5" };
+  if(n === "turn-left" || n === "turn-right" || n.startsWith("turn-left-ahead") ||
+     n.startsWith("turn-right-ahead") || n === "go-straight")
+    return { kod:"D1", riktning: n.includes("left") ? -1 : n.includes("right") ? 1 : 0 };
+  if(n === "bicycles-only") return { kod:"D4" };
+  if(n === "pedestrians-only") return { kod:"D5" };
+  if(n === "shared-path-pedestrians-and-bicycles" || n === "shared-path-bicycles-and-pedestrians") return { kod:"D6" };
+  if(n.startsWith("dual-path-")) return { kod:"D7" };
+  if(n === "buses-only") return { kod:"D10" };
+  if(n === "end-of-buses-only") return { kod:"D11" };
+  if(n === "pass-on-either-side") return { kod:"D2", riktning:0 };
+  if(n === "motorway" && kat === "information") return { kod:"E1" };
+  if(n === "end-of-motorway") return { kod:"E2" };
+  if(n === "advisory-maximum-speed-limit") return { kod:"E13" };
+  if(n === "no-heavy-goods-vehicles") return { kod:"C7" };
+  if(n === "height-limit") return { kod:"C17" };
+  if(n === "weight-limit") return { kod:"C20" };
   if(n === "keep-right" || n === "keep-left") return { kod:"D2", riktning: n === "keep-left" ? -1 : 1 };
   if(kat === "warning") return { kod:"A" };
   return null;
@@ -182,6 +235,13 @@ function skyltCanvas(kod, tal, riktning){
       g.fillStyle = SK.svart; g.beginPath(); g.arc(64, 92, 18, Math.PI, 0); g.fill();
       g.fillRect(30, 90, 68, 5); break;
     case "A":  triangel(g, true, SK.rod, SK.gul); text(g, "!", 54, SK.svart, 76); break;
+    case "A5":
+      triangel(g, true, SK.rod, SK.gul);
+      g.fillStyle = SK.svart; g.fillRect(48, 50, 8, 46); g.fillRect(72, 50, 8, 46); break;
+    case "A20":
+      triangel(g, true, SK.rod, SK.gul); fotgangare(g, SK.svart);
+      g.fillStyle = SK.svart; g.fillRect(70, 84, 22, 8); break;
+    case "A40": triangel(g, true, SK.rod, SK.gul); text(g, "!", 54, SK.svart, 76); break;
     case "B1": triangel(g, false, SK.rod, SK.gul); break;
     case "B2":
       g.fillStyle = SK.rod; g.beginPath();
@@ -205,6 +265,11 @@ function skyltCanvas(kod, tal, riktning){
         g.moveTo(34,94); g.lineTo(94,34); g.stroke(); }
       break;
     case "C1": rund(g, SK.rod); g.fillStyle = SK.vit; g.fillRect(22, 54, 84, 20); break;
+    case "C7":
+      rund(g, SK.rod, SK.vit); g.fillStyle = SK.svart; g.fillRect(32, 52, 46, 26); g.fillRect(80, 60, 16, 18);
+      break;
+    case "C17": rund(g, SK.rod, SK.vit); pil(g, 64, 60, 64, 26, 7, SK.svart); pil(g, 64, 68, 64, 102, 7, SK.svart); break;
+    case "C20": rund(g, SK.rod, SK.vit); text(g, "t", 46, SK.svart, 68); break;
     case "C25":
       rund(g, SK.rod, SK.vit);
       if((riktning || -1) < 0) pil(g, 74, 92, 74, 54, 9, SK.svart), pil(g, 74, 52, 40, 52, 9, SK.svart);
@@ -222,6 +287,37 @@ function skyltCanvas(kod, tal, riktning){
     case "C31": rund(g, SK.rod, SK.vit); text(g, String(tal || ""), tal >= 100 ? 44 : 54, SK.svart, 68); break;
     case "C35": rund(g, SK.rod, SK.bla); snedstreck(g, [34,34], [94,94]); break;
     case "C39": rund(g, SK.rod, SK.bla); snedstreck(g, [34,34], [94,94]); snedstreck(g, [94,34], [34,94]); break;
+    case "D1":
+      rund(g, SK.bla);
+      if(riktning < 0) pil(g, 80, 96, 80, 60, 11, SK.vit), pil(g, 80, 60, 38, 60, 11, SK.vit);
+      else if(riktning > 0) pil(g, 48, 96, 48, 60, 11, SK.vit), pil(g, 48, 60, 90, 60, 11, SK.vit);
+      else pil(g, 64, 100, 64, 28, 11, SK.vit);
+      break;
+    case "D4": case "D5": case "D6": case "D7":
+      rund(g, SK.bla);
+      if(kod === "D4"){
+        g.strokeStyle = SK.vit; g.lineWidth = 6;
+        g.beginPath(); g.arc(42, 78, 14, 0, 7); g.stroke();
+        g.beginPath(); g.arc(86, 78, 14, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(42, 78); g.lineTo(60, 52); g.lineTo(86, 78); g.moveTo(60, 52); g.lineTo(78, 52); g.stroke();
+      }
+      if(kod === "D5") fotgangare(g, SK.vit);
+      if(kod === "D6" || kod === "D7"){
+        g.fillStyle = SK.vit; g.beginPath(); g.arc(64, 64, 4, 0, 7); g.fill();
+        if(kod === "D7") g.fillRect(61, 18, 6, 92); else g.fillRect(24, 61, 80, 6);
+        text(g, "G", 28, SK.vit, kod === "D7" ? 64 : 42); text(g, "C", 28, SK.vit, kod === "D7" ? 64 : 90);
+      }
+      break;
+    case "D10": case "D11":
+      g.fillStyle = SK.bla; g.fillRect(10,10,108,108); text(g, "BUSS", 30, SK.vit, 64);
+      if(kod === "D11"){ g.strokeStyle = SK.rod; g.lineWidth = 9; g.beginPath(); g.moveTo(20,108); g.lineTo(108,20); g.stroke(); }
+      break;
+    case "E1": case "E2":
+      g.fillStyle = "#0b7a3e"; g.fillRect(10,10,108,108);
+      g.fillStyle = SK.vit; g.fillRect(40, 40, 10, 66); g.fillRect(78, 40, 10, 66); g.fillRect(30, 34, 68, 10);
+      if(kod === "E2"){ g.strokeStyle = SK.rod; g.lineWidth = 9; g.beginPath(); g.moveTo(20,108); g.lineTo(108,20); g.stroke(); }
+      break;
+    case "E13": g.fillStyle = SK.bla; g.fillRect(10,10,108,108); text(g, String(tal || "?"), 50, SK.vit, 66); break;
     case "D2":
       rund(g, SK.bla);
       if((riktning || 1) > 0) pil(g, 40, 40, 88, 88, 11, SK.vit); else pil(g, 88, 40, 40, 88, 11, SK.vit);
